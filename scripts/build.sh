@@ -1,0 +1,33 @@
+#!/bin/bash
+# Builds build/<config>/VitaBuddy.app.
+# Usage: scripts/build.sh [--debug] [--run]
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+config=release
+run=false
+for arg in "$@"; do
+    case "$arg" in
+        --debug) config=debug ;;
+        --run) run=true ;;
+        *) echo "Usage: scripts/build.sh [--debug] [--run]" >&2; exit 2 ;;
+    esac
+done
+
+swift build --configuration "$config" --product VitaBuddy
+binary="$(swift build --configuration "$config" --show-bin-path)/VitaBuddy"
+
+app="build/$config/VitaBuddy.app"
+rm -rf "$app"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+cp Resources/Info.plist "$app/Contents/Info.plist"
+cp "$binary" "$app/Contents/MacOS/VitaBuddy"
+
+# Ad-hoc signature: enough to run on this Mac, not to give to other people.
+xattr -cr "$app"
+codesign --force --sign - "$app"
+echo "Built $app"
+
+if $run; then
+    open -n "$app"
+fi
