@@ -48,7 +48,7 @@ final class VisitE2ETests: XCTestCase {
         waitFor("phase walkingIn", "phase reacting(VitaBuddyCore.Mood.happy)", "phase hidden")
         XCTAssertTrue(
             lines.contains {
-                $0.hasSuffix("|Remind Me Now|Pause Reminders|Remind Me Every|Quit VitaBuddy")
+                $0.hasSuffix("|Remind Me Now|Pause Reminders|Water|Quit VitaBuddy")
             },
             "\(lines)"
         )
@@ -63,7 +63,41 @@ final class VisitE2ETests: XCTestCase {
         XCTAssertEqual(process?.isRunning, true)
     }
 
+    func testRemindersDueTogetherTakeTurns() throws {
+        try launch(["--interval", "0.5", "--e2e-answer", "yes", "--reminders", sample])
+        // Rest Eyes has a single button, so this also covers that mode.
+        waitFor(
+            "reminder Water",
+            "clicked yes",
+            "phase hidden",
+            "reminder Stretch",
+            "clicked yes",
+            "phase hidden",
+            "reminder Rest Eyes",
+            "clicked yes",
+            "phase hidden",
+            "reminder Water"
+        )
+    }
+
+    func testRemindNowForOneReminder() throws {
+        try launch(["--reminders", sample, "--e2e-menu", "Stretch>Remind Me Now", "--e2e-answer", "no"])
+        waitFor("reminder Stretch", "phase reacting(VitaBuddyCore.Mood.sad)", "phase hidden")
+    }
+
+    func testTurnedOffReminderDoesNotCome() throws {
+        try launch(["--interval", "1", "--e2e-menu", "Water>Turned On"])
+        waitFor("launched")
+        Thread.sleep(forTimeInterval: 3)
+        XCTAssertFalse(lines.contains { $0.hasPrefix("phase") || $0.hasPrefix("missing") }, "\(lines)")
+        XCTAssertEqual(process?.isRunning, true)
+    }
+
     // MARK: - Helpers
+
+    private let sample = URL(filePath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent()
+        .appending(path: "Samples/several-reminders.json").path
 
     private var lines: [String] {
         ((try? String(contentsOf: logURL, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init)
@@ -78,7 +112,7 @@ final class VisitE2ETests: XCTestCase {
         process.arguments =
             [
                 "--e2e-log", logURL.path, "--defaults-suite", suite,
-                "--walk", "0.6", "--reaction", "0.4",
+                "--walk", "0.6", "--reaction", "0.4", "--gap", "0.2",
             ] + arguments
         try process.run()
         self.process = process
