@@ -156,15 +156,16 @@ final class CalendarController {
             for: message(alert),
             settings: model.settings,
             purpose: .calendar,
-            laterLabel: alert.laterLabel
+            laterLabel: alert.laterLabel,
+            spoken: alert.spoken(now: .now, saysTitles: model.settings.sound.saysTitles)
         )
     }
 
-    /// Others may see the screen during a call.
-    private var isInCall: Bool { Surroundings.isActive(.camera) || Surroundings.isActive(.microphone) }
-
     private func message(_ alert: CalendarAlert) -> Reminder {
-        alert.reminder(now: .now, hidesTitle: isInCall)
+        var reminder = alert.reminder(now: .now, hidesTitle: Surroundings.isInCall)
+        reminder.sound = settings.sound
+        reminder.tone = settings.tone
+        return reminder
     }
 
     // MARK: - During a visit
@@ -174,7 +175,7 @@ final class CalendarController {
         guard let current else { return }
         if Surroundings.isActive(.locked) {
             isInterrupted = buddy.leaveEarly()
-        } else if current.kind == .meeting, isInCall, buddy.model.scene.phase == .asking {
+        } else if current.kind == .meeting, Surroundings.isInCall, buddy.model.scene.phase == .asking {
             // The call started while the title was showing.
             buddy.model.scene.reminder = message(current)
         }
@@ -212,13 +213,18 @@ final class CalendarController {
     }
 }
 
-/// Opens web links.
+/// Opens web links and apps.
 @MainActor
 enum Links {
     #if DEBUG
         /// Tests set this, so no browser opens.
         static var simulated: ((URL) -> Void)?
     #endif
+
+    static func openReminders() {
+        let id = "com.apple.reminders"
+        if let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) { open(app) }
+    }
 
     static func open(_ url: URL) {
         #if DEBUG

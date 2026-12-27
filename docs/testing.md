@@ -12,9 +12,10 @@ They cover `VitaBuddyCore`. Dates and elapsed time are passed in, so nothing wai
 
 ## E2e tests
 
-They launch the real debug app and follow a full visit: scheduled reminder, a mouse click on the answer, the reaction, leaving, and the next visit. They also cover being ignored, "later", the daily goal, taking turns, pausing, calls, quiet hours, history, a sample calendar, and working the settings window with real clicks and typing.
+They launch the real debug app and follow a full visit: scheduled reminder, a mouse click on the answer, the reaction, leaving, and the next visit. They also cover being ignored, "later", the daily goal, taking turns, pausing, calls, quiet hours, history, sound, a sample calendar and sample Apple reminders, and working the settings window with real clicks and typing.
 
 - You will see several characters cross the screen for a few seconds. That is expected.
+- They make no sound. The log says what would be heard.
 - They run in parallel, each with its own settings store, so your settings are safe.
 - No Accessibility permission is needed: `TestDriver` sends mouse events from inside the app and writes a log that the tests read.
 - Run them through `scripts/test.sh`. A plain `swift test` skips them, because it does not build the app bundle.
@@ -30,7 +31,8 @@ Debug builds only; release builds ignore them.
 | `--reminders <file>` | Loads reminders from JSON into a separate store, never your own settings |
 | `--defaults-suite <name>` | Uses a separate settings store and history. Real calls and idle time are ignored |
 | `--calendar <file>` | Uses events from a JSON file, such as [calendar.json](../Tests/Samples/calendar.json), instead of this Mac's calendars. A run with its own store never reads those |
-| `--connected 1` | Starts with the calendar turned on. Needs `--defaults-suite` |
+| `--tasks <file>` | The same for Apple Reminders, such as [tasks.json](../Tests/Samples/tasks.json) |
+| `--connected 1` | Starts with the calendar and Apple Reminders turned on. Needs `--defaults-suite` |
 | `--history <file>` | Uses this history file |
 | `--hold-grace` | Wait after a call, in seconds |
 | `--e2e-log <file>` | Writes one line per event |
@@ -58,6 +60,15 @@ scripts/build.sh --debug
 build/debug/VitaBuddy.app/Contents/MacOS/VitaBuddy --defaults-suite VitaBuddySample --calendar Tests/Samples/calendar.json
 ```
 
+## Trying Apple Reminders with a sample
+
+The first reminder comes a minute after launch. Open Settings, Apple Reminders, and connect. Done ticks off the sample only.
+
+```bash
+scripts/build.sh --debug
+build/debug/VitaBuddy.app/Contents/MacOS/VitaBuddy --defaults-suite VitaBuddySample --tasks Tests/Samples/tasks.json
+```
+
 ## Checking how it looks
 
 ```bash
@@ -74,4 +85,4 @@ build/debug/VitaBuddy.app/Contents/MacOS/VitaBuddy --reminders Tests/Samples/sev
 
 ## Not covered by automated tests
 
-Check these by hand when you change them: several displays, full-screen apps, sleep and wake, dragging to reorder reminders, keyboard shortcuts, start at login, VoiceOver, a real call with the camera or microphone, a locked screen, exporting the history, and the real calendar with its permission.
+Check these by hand when you change them: several displays, full-screen apps, sleep and wake, dragging to reorder reminders, keyboard shortcuts, start at login, VoiceOver, a real call with the camera or microphone, a locked screen, exporting the history, how sounds and voices sound, and the real calendar and Apple Reminders with their permissions.

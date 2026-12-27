@@ -55,7 +55,20 @@
                 laterLabel: alert.laterLabel,
                 character: kind
             )
+            let task = AppleTask(
+                id: "",
+                listID: "",
+                listTitle: "Home",
+                title: "Call the dentist",
+                due: .now,
+                hasTime: true
+            )
             return [
+                BuddyScene(
+                    phase: .asking,
+                    reminder: TaskMessage.reminder(for: [task], now: .now),
+                    character: kind
+                ),
                 BuddyScene(phase: .walkingIn, character: kind),
                 BuddyScene(phase: .walkingIn, character: kind, entry: .top),
                 BuddyScene(phase: .asking, character: kind),

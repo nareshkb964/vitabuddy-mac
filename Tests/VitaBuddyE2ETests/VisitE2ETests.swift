@@ -9,6 +9,8 @@ final class VisitE2ETests: XCTestCase {
         .appending(path: "\(suite).history.jsonl")
     private lazy var calendarURL = FileManager.default.temporaryDirectory
         .appending(path: "\(suite).calendar.json")
+    private lazy var tasksURL = FileManager.default.temporaryDirectory
+        .appending(path: "\(suite).tasks.json")
     /// One store per test, because the tests run in parallel.
     private let suite = "VitaBuddyE2E.\(UUID().uuidString)"
 
@@ -21,6 +23,7 @@ final class VisitE2ETests: XCTestCase {
         try? FileManager.default.removeItem(at: logURL)
         try? FileManager.default.removeItem(at: historyURL)
         try? FileManager.default.removeItem(at: calendarURL)
+        try? FileManager.default.removeItem(at: tasksURL)
         UserDefaults.standard.removePersistentDomain(forName: suite)
     }
 
@@ -54,7 +57,7 @@ final class VisitE2ETests: XCTestCase {
         XCTAssertTrue(
             lines.contains {
                 $0.hasSuffix(
-                    "|Remind Me Now|Pause Reminders|Water (0 of 8)|History…|Settings…|Quit VitaBuddy"
+                    "|Remind Me Now|Pause Reminders|Mute Sounds|Water (0 of 8)|History…|Settings…|Quit VitaBuddy"
                 )
             },
             "\(lines)"
@@ -134,7 +137,7 @@ final class VisitE2ETests: XCTestCase {
         quit()
         try launch(["--interval", "0.5", "--e2e-steps", "wait:2;menu:Resume Reminders"])
         waitFor(
-            "menu Paused until tomorrow|Remind Me Now|Resume Reminders|Water (0 of 8)|History…|Settings…|Quit VitaBuddy"
+            "menu Paused until tomorrow|Remind Me Now|Resume Reminders|Mute Sounds|Water (0 of 8)|History…|Settings…|Quit VitaBuddy"
         )
         XCTAssertFalse(lines.contains { $0.hasPrefix("phase") }, "\(lines)")
         waitFor("phase walkingIn")
@@ -312,16 +315,155 @@ final class VisitE2ETests: XCTestCase {
         assertNothingMissing()
     }
 
+    // MARK: - Sound
+
+    private var heard: [String] { lines.filter { $0.hasPrefix("tone ") || $0.hasPrefix("says ") } }
+
+    func testToneAndVoiceAreHeardDuringAVisit() throws {
+        try launch([
+            "--e2e-answer", "yes",
+            "--e2e-steps",
+            "menu:Settings…;tab:Sound;choose:style-menu=Tone and Voice;choose:default-tone-menu=Ping;press:answer-tones;press:play-voice;menu:Remind Me Now",
+        ])
+        waitFor(
+            "says Time to drink water!",
+            "phase walkingIn",
+            "says Time to drink water!",
+            "phase asking",
+            "clicked yes",
+            "tone hero",
+            "phase hidden"
+        )
+        assertNothingMissing()
+        // The new tone plays when it is chosen, and again for the visit.
+        XCTAssertEqual(heard.filter { $0 == "tone ping" }.count, 2, "\(lines)")
+    }
+
+    func testMuteFromTheMenuIsRemembered() throws {
+        try launch(["--e2e-steps", "menu:Mute Sounds;menu:Remind Me Now;wait:2"])
+        waitFor("phase asking", "steps done")
+        XCTAssertEqual(heard, [])
+
+        quit()
+        try launch(["--e2e-steps", "menu:Remind Me Now;wait:2"])
+        waitFor("phase asking", "steps done")
+        XCTAssertEqual(heard, [])
+    }
+
+    func testNoSoundDuringACall() throws {
+        try launch(["--e2e-steps", "around:microphone;menu:Remind Me Now;wait:2"])
+        waitFor("phase asking", "steps done")
+        XCTAssertEqual(heard, [])
+    }
+
+    func testAReminderHasItsOwnSound() throws {
+        try launch([
+            "--e2e-steps", "menu:Settings…;choose:sound-menu=Voice;menu:Remind Me Now;wait:2",
+        ])
+        waitFor("says Time to drink water!", "phase asking", "steps done")
+        assertNothingMissing()
+        XCTAssertEqual(heard, ["says Time to drink water!"])
+    }
+
+    // MARK: - Apple Reminders
+
+    private func tasksFile(_ tasks: String, access: String = "granted", refuses: Bool = false) throws
+        -> String
+    {
+        let json = """
+            {"access": "\(access)", "refuses": \(refuses), "tasks": [\(tasks)],
+             "lists": [{"id": "home", "title": "Home", "account": "iCloud"}, {"id": "shop", "title": "Shopping", "account": "iCloud"}]}
+            """
+        try Data(json.utf8).write(to: tasksURL)
+        return tasksURL.path
+    }
+
+    func testTaskIsTickedOff() throws {
+        let tasks = try tasksFile(
+            #"{"list": "home", "title": "Call Sam", "dueIn": 4}, {"list": "shop", "title": "Milk", "dueIn": 4}"#,
+            access: "notAsked"
+        )
+        try launch([
+            "--tasks", tasks, "--e2e-answer", "yes",
+            "--e2e-steps",
+            "menu:Settings…;tab:Apple Reminders;press:connect-tasks;wait:0.5;press:list-shop;menu:Settings…;wait:6;menu:Settings…",
+        ])
+        waitFor(
+            "reminder Apple Reminders",
+            "asks Call Sam",
+            "clicked yes",
+            "ticked Call Sam",
+            "phase hidden",
+            "steps done"
+        )
+        assertNothingMissing()
+        XCTAssertTrue(lines.contains { $0.contains("|1 Apple reminder due today|") }, "\(lines)")
+        XCTAssertFalse(lines.contains("asks Milk"), "\(lines)")
+        XCTAssertFalse(lines.last { $0.hasPrefix("menu") }?.contains("due today") == true, "\(lines)")
+        XCTAssertEqual(outcomes, [], "Tasks stay out of the history")
+    }
+
+    func testTaskSnoozedAndNotYet() throws {
+        let tasks = try tasksFile(#"{"list": "home", "title": "Call Sam", "dueIn": 1}"#)
+        try launch(["--tasks", tasks, "--connected", "1", "--e2e-answer", "later", "--later", "0.5"])
+        waitFor("asks Call Sam", "clicked later", "phase hidden", "asks Call Sam")
+        XCTAssertFalse(lines.contains { $0.hasPrefix("ticked") }, "\(lines)")
+
+        // It was shown already, so it does not come again after a restart.
+        quit()
+        try launch(["--tasks", try tasksFile(""), "--e2e-steps", "wait:1"])
+        waitFor("steps done")
+        XCTAssertFalse(lines.contains { $0.hasPrefix("phase") }, "\(lines)")
+    }
+
+    func testManyTasksComeTogether() throws {
+        let many = (1...4).map { #"{"list": "home", "title": "Task \#($0)", "dueIn": 0}"# }.joined(
+            separator: ","
+        )
+        try launch([
+            "--tasks", try tasksFile(many), "--connected", "1", "--e2e-answer", "yes", "--e2e-steps",
+            "wait:6",
+        ])
+        waitFor("asks 4 reminders are waiting", "clicked yes", "phase hidden", "steps done")
+        XCTAssertTrue(
+            lines.contains { $0.hasPrefix("opened file:") && $0.contains("Reminders.app") },
+            "\(lines)"
+        )
+        XCTAssertFalse(lines.contains { $0.hasPrefix("ticked") }, "\(lines)")
+        XCTAssertEqual(lines.filter { $0 == "phase walkingIn" }.count, 1, "\(lines)")
+    }
+
+    func testTaskWaitsForTheEndOfACallAndKeepsItsTitlePrivate() throws {
+        let tasks = try tasksFile(#"{"list": "home", "title": "Secret", "dueIn": 1}"#)
+        try launch([
+            "--tasks", tasks, "--connected", "1",
+            "--e2e-steps",
+            "around:camera;menu:Settings…;tab:Sound;choose:style-menu=Voice;wait:1.5;find:style-menu;around:none;wait:3",
+        ])
+        waitFor("found style-menu", "asks Secret", "says You have a reminder", "phase asking")
+        assertNothingMissing()
+    }
+
+    func testRefusedReminderAccessIsExplained() throws {
+        try launch([
+            "--tasks", try tasksFile("", access: "notAsked", refuses: true),
+            "--e2e-steps",
+            "menu:Settings…;tab:Apple Reminders;press:connect-tasks;wait:0.5;press:check-tasks",
+        ])
+        waitFor("pressed connect-tasks", "pressed check-tasks", "steps done")
+        assertNothingMissing()
+    }
+
     // MARK: - Settings window
 
     func testWindowStaysTheSameOnEveryTab() throws {
         try launch([
             "--e2e-steps",
-            "menu:Settings…;tab:Character;tab:Calendar;tab:Quiet Time;tab:History;tab:General;tab:Reminders;wait:0.5",
+            "menu:Settings…;tab:Character;tab:Sound;tab:Calendar;tab:Apple Reminders;tab:Quiet Time;tab:History;tab:General;tab:Reminders;wait:0.5",
         ])
         waitFor("opened General", "opened Reminders", "steps done")
         let frames = lines.filter { $0.hasPrefix("window ") }
-        XCTAssertEqual(frames.count, 6, "\(lines)")
+        XCTAssertEqual(frames.count, 8, "\(lines)")
         XCTAssertEqual(Set(frames).count, 1, "\(frames)")
     }
 
@@ -337,7 +479,7 @@ final class VisitE2ETests: XCTestCase {
         quit()
         try launch(["--e2e-menu", "Yoga>Remind Me Every>25 minutes"])
         waitFor(
-            "menu Yoga in 25 minutes|Remind Me Now|Pause Reminders|Water (0 of 8)|Yoga (0 of 4)|History…|Settings…"
+            "menu Yoga in 25 minutes|Remind Me Now|Pause Reminders|Mute Sounds|Water (0 of 8)|Yoga (0 of 4)|History…|Settings…"
                 + "|Quit VitaBuddy"
         )
         assertNothingMissing()
@@ -405,7 +547,7 @@ final class VisitE2ETests: XCTestCase {
         waitFor("steps done")
         XCTAssertTrue(
             lines.contains(
-                "menu No reminders are on|Remind Me Now|Pause Reminders|History…|Settings…|Quit VitaBuddy"
+                "menu No reminders are on|Remind Me Now|Pause Reminders|Mute Sounds|History…|Settings…|Quit VitaBuddy"
             ),
             "\(lines)"
         )

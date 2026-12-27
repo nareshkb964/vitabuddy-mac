@@ -2,6 +2,17 @@
 
 Newest first. Add an entry when a choice would surprise the next person.
 
+## 2026-12-27: P4
+
+- **The tones and voices of macOS.** They need no files, licences or network, and the user can add voices.
+- **A tone is on from the start.** The owner asked for sound, and one that is off would hardly be found. It plays at half volume, and Mute is in the menu.
+- **Silence during calls has no switch.** Others would hear the sound, and nobody wants that.
+- **Titles are not spoken by default.** A bubble is seen by one person, but a voice is heard by the whole room.
+- **More than three Apple reminders share one visit.** After a day away, or on first connecting, ten visits in a row would be a nuisance.
+- **Done is the only change made to Apple Reminders.** Everything else stays in Apple's app.
+- **Apple reminders stay out of the history,** like meetings, because their titles are private.
+- **They are called tasks in the code,** because `Reminder` was taken.
+
 ## 2026-12-27: P3
 
 - **EventKit instead of the services of Google and Microsoft.** It covers all of them through the Mac, needs no passwords and stays offline.

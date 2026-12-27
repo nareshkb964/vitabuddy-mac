@@ -26,6 +26,9 @@ public struct CalendarSettings: Codable, Equatable, Sendable {
     /// An extra notice this many days early. 0 means none.
     public var birthdayDaysBefore = 0
     public var tellsAllDayEvents = true
+    /// Nil follows the sound chosen for the whole app.
+    public var sound: SoundStyle?
+    public var tone: Tone?
 
     public init() {}
 
@@ -47,6 +50,8 @@ public struct CalendarSettings: Codable, Equatable, Sendable {
         tellsBirthdays = values.lenient(.tellsBirthdays) ?? tellsBirthdays
         birthdayDaysBefore = values.lenient(.birthdayDaysBefore) ?? birthdayDaysBefore
         tellsAllDayEvents = values.lenient(.tellsAllDayEvents) ?? tellsAllDayEvents
+        sound = values.lenient(.sound)
+        tone = values.lenient(.tone)
     }
 
     public func role(of calendar: CalendarInfo) -> CalendarRole {

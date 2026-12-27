@@ -43,6 +43,20 @@ extension CalendarAlert {
         )
     }
 
+    /// What to say aloud. Without titles, nobody nearby learns anything.
+    public func spoken(
+        now: Date,
+        saysTitles: Bool,
+        calendar: Calendar = .autoupdatingCurrent
+    ) -> String {
+        switch kind {
+        case .meeting where !saysTitles: "Your next meeting \(whenText(now: now, verb: "is in"))"
+        case .allDay where !saysTitles: "You have an event today"
+        case .meeting: "\(event.shortTitle) \(whenText(now: now, verb: "is in"))"
+        default: dayTexts(now: now, calendar: calendar).question
+        }
+    }
+
     public var laterLabel: String {
         kind == .meeting ? "Remind me at the start" : Reminder.laterLabel
     }
@@ -59,6 +73,16 @@ extension CalendarAlert {
         return date < expires ? date : nil
     }
 
+    private func whenText(now: Date, verb: String) -> String {
+        let minutes = Int((event.start.timeIntervalSince(now) / 60).rounded(.up))
+        return switch minutes {
+        case 2...: "\(verb) \(minutes) minutes"
+        case 1: "\(verb) 1 minute"
+        case 0: "is starting now"
+        default: "has started"
+        }
+    }
+
     private func meetingTexts(
         now: Date,
         hidesTitle: Bool,
@@ -66,14 +90,7 @@ extension CalendarAlert {
         locale: Locale
     ) -> (question: String, detail: String) {
         let name = hidesTitle ? "Your next meeting" : event.shortTitle
-        let minutes = Int((event.start.timeIntervalSince(now) / 60).rounded(.up))
-        let when =
-            switch minutes {
-            case 2...: "in \(minutes) minutes"
-            case 1: "in 1 minute"
-            case 0: "is starting now"
-            default: "has started"
-            }
+        let when = whenText(now: now, verb: "in")
         let style = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
         let time = event.start.formatted(style.hour().minute())
         // A link is what the Join button is for.

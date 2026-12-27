@@ -36,6 +36,8 @@
                 self?.phaseChanged(to: phase)
             }
             Links.simulated = { [weak self] in self?.write("opened \($0)") }
+            SampleTasks.onComplete = { [weak self] in self?.write("ticked \($0)") }
+            SoundPlayer.simulated = { [weak self] in self?.write($0) }
             write("launched")
             if let title = LaunchOptions.value(for: "--e2e-menu") {
                 DispatchQueue.main.async { self.pickMenuItem(title) }
@@ -215,7 +217,9 @@
             if phase == .walkingIn {
                 let scene = buddy.model.scene
                 write("reminder \(scene.reminder.displayName)")
-                if buddy.purpose == .calendar { write("asks \(scene.reminder.question)") }
+                if buddy.purpose == .calendar || buddy.purpose == .task {
+                    write("asks \(scene.reminder.question)")
+                }
                 write("speed \(scene.speed)")
                 write("scene \(scene.character) \(scene.entry)-\(scene.exit) animated=\(scene.isAnimated)")
             }
