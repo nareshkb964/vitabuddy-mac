@@ -4,23 +4,38 @@ import VitaBuddyCore
 /// Test overrides read from the command line. Release builds ignore all of them.
 struct LaunchOptions {
     var timing = BuddyDirector.Timing()
-    /// Replaces the saved interval, in seconds.
+    /// Quiet time between visits.
+    var gap: TimeInterval = 5
+    /// Replaces every reminder's interval, in seconds.
     var intervalOverride: TimeInterval?
     var defaults = UserDefaults.standard
 
     static func current() -> LaunchOptions {
         var options = LaunchOptions()
         #if DEBUG
-            options.intervalOverride = value(for: "--interval").flatMap(Double.init)
-            if let walk = value(for: "--walk").flatMap(Double.init) { options.timing.walk = walk }
-            if let reaction = value(for: "--reaction").flatMap(Double.init) {
-                options.timing.reaction = reaction
-            }
-            if let timeout = value(for: "--answer-timeout").flatMap(Double.init) {
-                options.timing.answerTimeout = timeout
-            }
-            if let suite = value(for: "--defaults-suite"), let defaults = UserDefaults(suiteName: suite) {
+            options.intervalOverride = seconds("--interval")
+            options.timing.walk = seconds("--walk") ?? options.timing.walk
+            options.timing.reaction = seconds("--reaction") ?? options.timing.reaction
+            options.timing.answerTimeout = seconds("--answer-timeout") ?? options.timing.answerTimeout
+            options.gap = seconds("--gap") ?? options.gap
+
+            let file = value(for: "--reminders")
+            // A reminders file never goes into the user's own settings.
+            let suite = value(for: "--defaults-suite") ?? file.map { _ in "VitaBuddySample" }
+            if let suite {
+                guard let defaults = UserDefaults(suiteName: suite) else {
+                    fatalError("Cannot open settings store \(suite)")
+                }
                 options.defaults = defaults
+            }
+            if let file {
+                do {
+                    let data = try Data(contentsOf: URL(filePath: file))
+                    let reminders = try JSONDecoder().decode([Reminder].self, from: data)
+                    try ReminderStore(defaults: options.defaults).save(reminders)
+                } catch {
+                    fatalError("Cannot load \(file): \(error)")
+                }
             }
         #endif
         return options
@@ -31,6 +46,10 @@ struct LaunchOptions {
             let arguments = CommandLine.arguments
             guard let index = arguments.firstIndex(of: flag), index + 1 < arguments.count else { return nil }
             return arguments[index + 1]
+        }
+
+        private static func seconds(_ flag: String) -> TimeInterval? {
+            value(for: flag).flatMap(Double.init)
         }
     #endif
 }
