@@ -5,11 +5,31 @@ public enum ResponseMode: String, Codable, CaseIterable, Sendable {
     case yesNo
     /// One button, such as "Done". It counts as a yes.
     case single
+
+    /// The button text when the user leaves it blank.
+    public func defaultLabel(for answer: Answer) -> String {
+        switch (self, answer) {
+        case (.single, .yes): "Done"
+        case (.yesNo, .yes): "Yes"
+        case (_, .no): "No"
+        }
+    }
 }
 
 /// One thing the character can remind the user about.
 public struct Reminder: Codable, Identifiable, Equatable, Sendable {
+    /// Offered in the menu. Settings accept any value in `intervalRange`.
     public static let intervalChoices = [15, 30, 45, 60, 90, 120]
+    public static let intervalRange = 1...1440
+
+    /// Longest texts that fit the menu and the speech bubble.
+    public enum Limit {
+        public static let name = 30
+        public static let question = 60
+        public static let detail = 70
+        public static let label = 12
+        public static let reply = 60
+    }
 
     public var id: UUID
     /// Short name for the menu.
@@ -49,7 +69,7 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
         self.noLabel = noLabel
         self.yesReply = yesReply
         self.noReply = noReply
-        self.intervalMinutes = max(intervalMinutes, 1)
+        self.intervalMinutes = Self.clampedInterval(intervalMinutes)
     }
 
     /// Only the name and question are required, so data saved by an older
@@ -89,8 +109,29 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
         responseMode == .yesNo ? [.no, .yes] : [.yes]
     }
 
+    public static func clampedInterval(_ minutes: Int) -> Int {
+        min(max(minutes, intervalRange.lowerBound), intervalRange.upperBound)
+    }
+
+    // MARK: - Texts to show. Blank ones get a stand-in, so nothing appears empty.
+
+    public var displayName: String {
+        name.isBlank ? "Reminder" : name
+    }
+
+    public var displayQuestion: String {
+        question.isBlank ? displayName : question
+    }
+
     public func label(for answer: Answer) -> String {
-        answer == .yes ? yesLabel : noLabel
+        let label = answer == .yes ? yesLabel : noLabel
+        return label.isBlank ? responseMode.defaultLabel(for: answer) : label
+    }
+
+    /// Changes the mode and, unless the user wrote their own, the button text.
+    public mutating func setResponseMode(_ mode: ResponseMode) {
+        if yesLabel == responseMode.defaultLabel(for: .yes) { yesLabel = mode.defaultLabel(for: .yes) }
+        responseMode = mode
     }
 
     public func reply(for mood: Mood) -> String {
@@ -100,4 +141,8 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
         case .neutral: ""
         }
     }
+}
+
+extension String {
+    var isBlank: Bool { allSatisfy(\.isWhitespace) }
 }

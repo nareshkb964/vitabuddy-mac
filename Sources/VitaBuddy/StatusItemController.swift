@@ -16,6 +16,7 @@ protocol StatusItemActions: AnyObject {
     func togglePause()
     func setInterval(_ id: UUID, minutes: Int)
     func setEnabled(_ id: UUID, _ isEnabled: Bool)
+    func openSettings()
 }
 
 /// The menu-bar icon and its menu, rebuilt each time it opens.
@@ -65,13 +66,16 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         menu.addItem(.separator())
 
         for reminder in state.reminders {
-            let item = NSMenuItem(title: reminder.name, action: nil, keyEquivalent: "")
+            let item = NSMenuItem(title: reminder.displayName, action: nil, keyEquivalent: "")
             item.state = reminder.isEnabled ? .on : .off
             item.submenu = submenu(for: reminder, isVisiting: state.isVisiting, actions: actions)
             menu.addItem(item)
         }
         if !state.reminders.isEmpty { menu.addItem(.separator()) }
 
+        let settings = ActionItem("Settings…") { actions.openSettings() }
+        settings.keyEquivalent = ","
+        menu.addItem(settings)
         let quit = NSMenuItem(
             title: "Quit VitaBuddy",
             action: #selector(NSApplication.terminate),

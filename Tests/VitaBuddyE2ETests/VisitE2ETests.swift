@@ -13,8 +13,7 @@ final class VisitE2ETests: XCTestCase {
     }
 
     override func tearDown() {
-        process?.terminate()
-        process?.waitUntilExit()
+        quit()
         try? FileManager.default.removeItem(at: logURL)
         UserDefaults.standard.removePersistentDomain(forName: suite)
     }
@@ -48,7 +47,7 @@ final class VisitE2ETests: XCTestCase {
         waitFor("phase walkingIn", "phase reacting(VitaBuddyCore.Mood.happy)", "phase hidden")
         XCTAssertTrue(
             lines.contains {
-                $0.hasSuffix("|Remind Me Now|Pause Reminders|Water|Quit VitaBuddy")
+                $0.hasSuffix("|Remind Me Now|Pause Reminders|Water|Settings…|Quit VitaBuddy")
             },
             "\(lines)"
         )
@@ -93,7 +92,54 @@ final class VisitE2ETests: XCTestCase {
         XCTAssertEqual(process?.isRunning, true)
     }
 
+    // MARK: - Settings window
+
+    func testAddedReminderIsEditedShownAndRemembered() throws {
+        try launch([
+            "--e2e-answer", "yes",
+            "--e2e-steps",
+            "menu:Settings…;press:add-reminder;type:name=Walk;type:interval=25;press:Single button;press:remind-now",
+        ])
+        waitFor("steps done", "phase hidden")
+        XCTAssertTrue(lines.contains("reminder Walk"), "\(lines)")
+        XCTAssertFalse(lines.contains { $0.hasPrefix("missing") }, "\(lines)")
+
+        quit()
+        try launch(["--e2e-menu", "Walk>Remind Me Every>25 Minutes"])
+        waitFor("menu Walk in 25 minutes|Remind Me Now|Pause Reminders|Water|Walk|Settings…|Quit VitaBuddy")
+        XCTAssertFalse(lines.contains { $0.hasPrefix("missing") }, "\(lines)")
+    }
+
+    func testDeletingTheLastReminderLeavesNothingToRemind() throws {
+        try launch([
+            "--interval", "3",
+            "--e2e-steps", "menu:Settings…;press:delete-reminder;press:confirm-delete;menu:Settings…",
+        ])
+        waitFor("steps done")
+        XCTAssertTrue(
+            lines.contains("menu No reminders are on|Remind Me Now|Pause Reminders|Settings…|Quit VitaBuddy"),
+            "\(lines)"
+        )
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertFalse(lines.contains { $0.hasPrefix("phase") || $0.hasPrefix("missing") }, "\(lines)")
+    }
+
+    func testDuplicateAddsACopyAfterTheOriginal() throws {
+        try launch([
+            "--reminders", sample,
+            "--e2e-steps", "menu:Settings…;press:duplicate-reminder;menu:Settings…",
+        ])
+        waitFor("steps done")
+        XCTAssertTrue(lines.contains { $0.contains("|Water|Water Copy|Stretch|") }, "\(lines)")
+    }
+
     // MARK: - Helpers
+
+    private func quit() {
+        process?.terminate()
+        process?.waitUntilExit()
+        process = nil
+    }
 
     private let sample = URL(filePath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent()

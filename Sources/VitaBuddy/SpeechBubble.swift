@@ -13,7 +13,7 @@ struct SpeechBubble: View {
             bubble {
                 VStack(spacing: 10) {
                     VStack(spacing: 2) {
-                        text(reminder.question, font: .headline, color: Theme.title)
+                        text(reminder.displayQuestion, font: .headline, color: Theme.title)
                         if !reminder.detail.isEmpty {
                             text(reminder.detail, font: .subheadline, color: Theme.detail)
                         }

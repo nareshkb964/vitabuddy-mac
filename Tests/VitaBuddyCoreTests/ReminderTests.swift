@@ -30,7 +30,30 @@ final class ReminderTests: XCTestCase {
         XCTAssertEqual(reminder, Reminder(id: reminder.id, name: "Walk", question: "Go for a walk?"))
     }
 
-    func testIntervalIsNeverBelowOneMinute() {
+    func testIntervalStaysBetweenOneMinuteAndOneDay() {
         XCTAssertEqual(Reminder(name: "A", question: "B", intervalMinutes: 0).intervalMinutes, 1)
+        XCTAssertEqual(Reminder(name: "A", question: "B", intervalMinutes: 9999).intervalMinutes, 1440)
+    }
+
+    func testBlankTextsGetStandIns() {
+        var reminder = Reminder(name: "Walk", question: " ", yesLabel: "", noLabel: "  ", yesReply: "")
+        XCTAssertEqual(reminder.displayQuestion, "Walk")
+        XCTAssertEqual(reminder.answers.map(reminder.label), ["No", "Yes"])
+        XCTAssertEqual(reminder.reply(for: .happy), "")
+        reminder.name = ""
+        XCTAssertEqual(reminder.displayName, "Reminder")
+        reminder.responseMode = .single
+        XCTAssertEqual(reminder.label(for: .yes), "Done")
+    }
+
+    func testChangingModeSwapsOnlyTheStandardLabel() {
+        var reminder = Reminder(name: "A", question: "B")
+        reminder.setResponseMode(.single)
+        XCTAssertEqual(reminder.yesLabel, "Done")
+        reminder.setResponseMode(.yesNo)
+        XCTAssertEqual(reminder.yesLabel, "Yes")
+        reminder.yesLabel = "Sure"
+        reminder.setResponseMode(.single)
+        XCTAssertEqual(reminder.yesLabel, "Sure")
     }
 }

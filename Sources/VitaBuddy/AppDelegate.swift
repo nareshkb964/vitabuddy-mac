@@ -8,10 +8,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let options = LaunchOptions.current()
     private let logger = Logger(subsystem: "com.vitabuddy.app", category: "reminders")
     private lazy var store = ReminderStore(defaults: options.defaults)
-    private lazy var reminders = store.load()
+    private lazy var model = RemindersModel(store.load()) { [weak self] in self?.remindersChanged() }
     private lazy var scheduler = ReminderScheduler(gap: options.gap)
     private lazy var buddy = BuddyController(timing: options.timing)
     private lazy var statusItem = StatusItemController(actions: self)
+    private lazy var settingsWindow = SettingsWindowController(model: model) { [weak self] id in
+        self?.remindNow(id)
+    }
     private var timer: Timer?
     #if DEBUG
         private var testDriver: TestDriver?
@@ -20,6 +23,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         buddy.onPhaseChange = { [weak self] phase in self?.phaseChanged(to: phase) }
         #if DEBUG
+            if CommandLine.arguments.contains("--night") {
+                NSApp.appearance = NSAppearance(named: .darkAqua)
+            }
             if TestDriver.renderSnapshotsIfRequested() { return NSApp.terminate(nil) }
             testDriver = TestDriver(buddy: buddy, statusItem: statusItem)
         #endif
@@ -30,6 +36,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             name: NSWorkspace.didWakeNotification,
             object: nil
         )
+        NSApp.mainMenu = MainMenu.make(target: self, openSettings: #selector(openSettings))
         reschedule()
     }
 
@@ -46,20 +53,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         refresh()
     }
 
-    private func change(_ id: UUID, _ edit: (inout Reminder) -> Void) {
-        guard let index = reminders.firstIndex(where: { $0.id == id }) else { return }
-        edit(&reminders[index])
+    private func remindersChanged() {
         do {
-            try store.save(reminders)
+            try store.save(model.reminders)
         } catch {
             logger.error("Could not save reminders: \(error)")
         }
         reschedule()
     }
 
-    /// Call after the reminders change.
+    /// Gives the scheduler the reminders that are on. Unchanged ones keep their countdown.
     private func reschedule() {
-        let items = reminders.filter(\.isEnabled).map { reminder in
+        let items = model.reminders.filter(\.isEnabled).map { reminder in
             ReminderScheduler.Item(
                 id: reminder.id,
                 interval: options.intervalOverride ?? TimeInterval(reminder.intervalMinutes * 60)
@@ -94,9 +99,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var status: ReminderStatus {
         if scheduler.isPaused { return .paused }
         if buddy.isVisiting { return .visiting }
-        guard let next = scheduler.next, let reminder = reminders.first(where: { $0.id == next.id })
+        guard let next = scheduler.next, let reminder = model[next.id]
         else { return .nothingOn }
-        return .next(name: reminder.name, date: next.date)
+        return .next(name: reminder.displayName, date: next.date)
     }
 }
 
@@ -106,14 +111,13 @@ extension AppDelegate: StatusItemActions {
             status: status.text(now: .now),
             isPaused: scheduler.isPaused,
             isVisiting: buddy.isVisiting,
-            reminders: reminders,
+            reminders: model.reminders,
             nextID: scheduler.next?.id
         )
     }
 
     func remindNow(_ id: UUID) {
-        guard let reminder = reminders.first(where: { $0.id == id }) else { return }
-        buddy.summon(for: reminder)
+        if let reminder = model[id] { buddy.summon(for: reminder) }
     }
 
     func togglePause() {
@@ -122,10 +126,14 @@ extension AppDelegate: StatusItemActions {
     }
 
     func setInterval(_ id: UUID, minutes: Int) {
-        change(id) { $0.intervalMinutes = minutes }
+        model[id]?.intervalMinutes = minutes
     }
 
     func setEnabled(_ id: UUID, _ isEnabled: Bool) {
-        change(id) { $0.isEnabled = isEnabled }
+        model[id]?.isEnabled = isEnabled
+    }
+
+    @objc func openSettings() {
+        settingsWindow.show()
     }
 }

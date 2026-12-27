@@ -11,6 +11,8 @@
     /// - `--e2e-menu <title>`: picks that menu item right after launch. Use `>` for
     ///   submenus, as in `Water>Remind Me Now`.
     /// - `--snapshots <folder>`: renders every phase as PNG, then quits.
+    /// - `--e2e-steps <steps>`: works the settings window. Steps are split by `;`:
+    ///   `menu:<title>`, `press:<id or label>`, `type:<id>=<text>`, `capture:<file>`.
     @MainActor
     final class TestDriver {
         private let buddy: BuddyController
@@ -35,10 +37,97 @@
             if let title = LaunchOptions.value(for: "--e2e-menu") {
                 DispatchQueue.main.async { self.pickMenuItem(title) }
             }
+            if let steps = LaunchOptions.value(for: "--e2e-steps") {
+                Task { await self.run(steps.split(separator: ";").map(String.init)) }
+            }
         }
 
+        // MARK: - Settings window
+
+        private func run(_ steps: [String]) async {
+            // SwiftUI builds its accessibility tree only when something asks for it.
+            let enhanced = NSAccessibility.Attribute(rawValue: "AXEnhancedUserInterface")
+            NSApp.accessibilitySetValue(true, forAttribute: enhanced)
+            for step in steps {
+                // Time for SwiftUI to show the result of the step before.
+                try? await Task.sleep(for: .milliseconds(400))
+                let parts = step.split(separator: ":", maxSplits: 1).map(String.init)
+                switch parts[0] {
+                case "menu": pickMenuItem(parts[1])
+                case "press": press(parts[1])
+                case "type":
+                    let pair = parts[1].split(separator: "=", maxSplits: 1).map(String.init)
+                    type(pair[1], into: pair[0])
+                case "capture": capture(to: parts[1])
+                default: write("missing step \(step)")
+                }
+            }
+            try? await Task.sleep(for: .milliseconds(400))
+            write("steps done")
+        }
+
+        private var settingsWindow: NSWindow? {
+            NSApp.windows.first { $0.isVisible && $0.styleMask.contains(.titled) }
+        }
+
+        /// Finds a control by accessibility identifier or label. SwiftUI's own
+        /// nodes do not adopt `NSAccessibilityProtocol`, hence the selectors.
+        private func element(_ name: String) -> NSObject? {
+            var pending: [NSObject] = settingsWindow.map { [$0] } ?? []
+            while !pending.isEmpty {
+                let object = pending.removeFirst()
+                for key in ["accessibilityIdentifier", "accessibilityLabel"]
+                where object.responds(to: Selector((key))) && object.value(forKey: key) as? String == name {
+                    return object
+                }
+                if object.responds(to: Selector(("accessibilityChildren"))) {
+                    pending += object.value(forKey: "accessibilityChildren") as? [NSObject] ?? []
+                }
+            }
+            write("missing element \(name)")
+            return nil
+        }
+
+        private func press(_ name: String) {
+            let press = Selector(("accessibilityPerformPress"))
+            guard let element = element(name) else { return }
+            guard element.responds(to: press) else { return write("missing press for \(name)") }
+            element.perform(press)
+            write("pressed \(name)")
+        }
+
+        /// Types through the field editor, as the keyboard would, then presses Return.
+        private func type(_ text: String, into name: String) {
+            guard let field = (element(name) as? NSCell)?.controlView as? NSTextField,
+                field.window?.makeFirstResponder(field) == true,
+                let editor = field.currentEditor() as? NSTextView
+            else { return write("missing text field \(name)") }
+            editor.selectAll(nil)
+            editor.insertText(text, replacementRange: editor.selectedRange())
+            editor.insertNewline(nil)
+            write("typed \(name)")
+        }
+
+        private func capture(to path: String) {
+            guard let view = settingsWindow?.contentView,
+                let image = view.bitmapImageRepForCachingDisplay(in: view.bounds)
+            else { return write("missing window") }
+            // The window paints its own background, which the view alone leaves clear.
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: image)
+            view.effectiveAppearance.performAsCurrentDrawingAppearance {
+                NSColor.windowBackgroundColor.setFill()
+                view.bounds.fill()
+            }
+            NSGraphicsContext.restoreGraphicsState()
+            view.cacheDisplay(in: view.bounds, to: image)
+            try? image.representation(using: .png, properties: [:])?.write(to: URL(filePath: path))
+        }
+
+        // MARK: - Visits
+
         private func phaseChanged(to phase: Phase) {
-            if phase == .walkingIn { write("reminder \(buddy.model.reminder.name)") }
+            if phase == .walkingIn { write("reminder \(buddy.model.reminder.displayName)") }
             write("phase \(phase)")
             guard phase == .asking else { return }
             // Give SwiftUI a moment to lay the buttons out.
