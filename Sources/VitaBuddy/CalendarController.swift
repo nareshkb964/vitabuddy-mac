@@ -156,7 +156,8 @@ final class CalendarController {
             for: message(alert),
             settings: model.settings,
             purpose: .calendar,
-            laterLabel: alert.laterLabel
+            laterLabel: alert.laterLabel,
+            spoken: alert.spoken(now: .now, saysTitles: model.settings.sound.saysTitles)
         )
     }
 

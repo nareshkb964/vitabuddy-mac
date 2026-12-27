@@ -16,6 +16,8 @@ final class BuddyController {
         case calendar
     }
     private(set) var purpose = Purpose.reminder
+    /// What the character says aloud, if it speaks.
+    private(set) var spoken = ""
     private(set) lazy var panel = BuddyPanel(
         rootView: LiveBuddyView(model: model) { [weak self] in self?.answer($0) }
     )
@@ -41,7 +43,8 @@ final class BuddyController {
         for reminder: Reminder,
         settings: AppSettings,
         purpose: Purpose,
-        laterLabel: String = Reminder.laterLabel
+        laterLabel: String = Reminder.laterLabel,
+        spoken: String? = nil
     ) {
         guard !isVisiting, let screen = NSScreen.main ?? NSScreen.screens.first else { return }
         var generator = SystemRandomNumberGenerator()
@@ -69,6 +72,7 @@ final class BuddyController {
             walkOverride ?? (scene.isAnimated ? route.duration(edge: scene.exit, speed: scene.speed) : 0.4)
 
         self.purpose = purpose
+        self.spoken = spoken ?? reminder.displayQuestion
         self.route = route
         model.scene = scene
         director.summon(timing: timing)

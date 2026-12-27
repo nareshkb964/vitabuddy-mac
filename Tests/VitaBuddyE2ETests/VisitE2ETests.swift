@@ -316,14 +316,24 @@ final class VisitE2ETests: XCTestCase {
 
     private var heard: [String] { lines.filter { $0.hasPrefix("tone ") || $0.hasPrefix("says ") } }
 
-    func testTonesAreHeardDuringAVisit() throws {
+    func testToneAndVoiceAreHeardDuringAVisit() throws {
         try launch([
             "--e2e-answer", "yes",
             "--e2e-steps",
-            "menu:Settings…;tab:Sound;choose:default-tone-menu=Ping;press:answer-tones;menu:Remind Me Now",
+            "menu:Settings…;tab:Sound;choose:style-menu=Tone and Voice;choose:default-tone-menu=Ping;press:answer-tones;press:play-voice;menu:Remind Me Now",
         ])
-        waitFor("tone ping", "tone ping", "phase walkingIn", "clicked yes", "tone hero", "phase hidden")
+        waitFor(
+            "says Time to drink water!",
+            "phase walkingIn",
+            "says Time to drink water!",
+            "phase asking",
+            "clicked yes",
+            "tone hero",
+            "phase hidden"
+        )
         assertNothingMissing()
+        // The new tone plays when it is chosen, and again for the visit.
+        XCTAssertEqual(heard.filter { $0 == "tone ping" }.count, 2, "\(lines)")
     }
 
     func testMuteFromTheMenuIsRemembered() throws {
@@ -345,11 +355,11 @@ final class VisitE2ETests: XCTestCase {
 
     func testAReminderHasItsOwnSound() throws {
         try launch([
-            "--e2e-steps", "menu:Settings…;choose:sound-menu=Silent;menu:Remind Me Now;wait:2",
+            "--e2e-steps", "menu:Settings…;choose:sound-menu=Voice;menu:Remind Me Now;wait:2",
         ])
-        waitFor("phase asking", "steps done")
+        waitFor("says Time to drink water!", "phase asking", "steps done")
         assertNothingMissing()
-        XCTAssertEqual(heard, [])
+        XCTAssertEqual(heard, ["says Time to drink water!"])
     }
 
     // MARK: - Settings window

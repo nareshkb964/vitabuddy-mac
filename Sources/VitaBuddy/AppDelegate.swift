@@ -135,6 +135,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         sounds.phaseChanged(
             to: phase,
             scene: buddy.model.scene,
+            spoken: buddy.spoken,
             settings: model.settings.sound
         )
         switch phase {
