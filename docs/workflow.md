@@ -20,3 +20,12 @@ Turn them on once per clone with `scripts/setup.sh`.
 | `pre-push` | Blocks pushes to `main`, then formatting, unit tests, e2e tests and the release build |
 
 If a hook fails, fix the cause. Do not use `--no-verify`.
+
+## Signing on your own Mac
+
+macOS ties the calendar permission to the app's signature. Without a certificate the signature changes with every build, so macOS probably asks again each time. A free certificate should fix that:
+
+1. In Xcode, open Settings, Accounts, and add your Apple ID.
+2. Choose Manage Certificates, then **+**, then Apple Development.
+
+`scripts/build.sh` uses it for release builds as soon as it exists. macOS may ask once whether `codesign` may use the key.

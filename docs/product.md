@@ -60,6 +60,34 @@ Reminders come 30 seconds after that is over, one after the other, if they still
 
 **Remind Me Now** always works.
 
+## Calendar
+
+Off until the user connects it in the Calendar tab. It covers every account in the Calendar app, and only reads.
+
+**Calendars:** each is used for meetings and events, holidays or birthdays, or not at all. The app guesses first.
+
+**Meetings:** the character comes 5 minutes before (1 to 60), and a second time if wanted.
+
+- The bubble shows the title, the minutes left, the time and the place.
+- **Join** opens the video link and appears only if there is one from Zoom, Google Meet, Teams or Webex. **OK** closes. Neither is a sad answer.
+- **Remind me at the start** brings it back when the meeting begins.
+- Declined and cancelled meetings are left out. One that is in two calendars comes once. Five minutes after the start it is too late.
+
+**Holidays, birthdays and all-day events:** told at 09:00 or another time. Holidays also come the day before, and birthdays can come up to 14 days early. An event of several days is told on its first day.
+
+**Together with the rest:**
+
+| When | Calendar reminders |
+| --- | --- |
+| In a call | Meetings still come, without title and place, in case others see the screen. Holidays and the like wait |
+| Screen locked | Wait, if there is still time |
+| Quiet hours | Wait, and are dropped if it is too late by the end. A switch allows them |
+| Paused | Do not come |
+
+Other reminders wait while the calendar shows a meeting marked as busy. They can also take holidays off, except those allowed during quiet hours.
+
+Calendar visits are not kept in the history.
+
 ## History
 
 Every visit is kept with its reminder, time and result: yes, no, later or no answer. **Try on Screen** and visits cut short by a call are not kept. Deleting a reminder keeps its history.
@@ -80,6 +108,7 @@ Every visit is kept with its reminder, time and result: yes, no, later or no ans
 | Item | Does |
 | --- | --- |
 | Status line | "Water in 42 minutes", "Water tomorrow at 09:00", "Paused until 15:30", "Quiet until 07:00", "Waiting: camera in use", "Your buddy is here" or "No reminders are on" |
+| Next meeting | "Design review at 15:00", if there is one today |
 | Remind Me Now | Brings the next reminder early, even while paused |
 | Pause Reminders | For 30 minutes, 1 hour or 2 hours, until tomorrow, or until resumed. While paused, this is **Resume Reminders** |
 | One item per reminder | Shows the goal, such as "3 of 8". Inside: Turned On, Remind Me Now, and Remind Me Every |
@@ -95,6 +124,7 @@ A standard Mac settings window. Sliders set the times, with a field beside each 
 
 - **Reminders:** the list, an editor and a live preview. **+** offers Water, Stretch, Rest Eyes, Walk, Posture or an empty one. Drag to reorder, or right-click to duplicate or delete. Deleting asks first. While a reply is being edited, the preview shows that reaction.
 - **Character:** who comes, size, animation, speed (quick, natural or relaxed), where it enters, leaves and stops, with a live preview.
+- **Calendar:** connecting, meetings, holidays and birthdays, and what each calendar is for.
 - **Quiet Time:** quiet hours, and what to wait for.
 - **History:** a chart by day, week or month, the yes rate, streaks and every answer, for all reminders or one.
 - **General:** start at login, and the version.
@@ -108,3 +138,5 @@ Changing a reminder's schedule restarts its countdown. Changing its texts does n
 VitaBuddy makes no network requests. It stores your reminders, settings and history, on this Mac only. The history is in `~/Library/Application Support/VitaBuddy/history.jsonl`.
 
 It asks macOS whether the camera or microphone is on. It never uses them, so macOS asks for no permission.
+
+The calendar needs permission, which macOS asks for when the user connects it. Events are read when needed and never saved. Only the ids of reminders already shown are kept for a while, so that none comes twice.
