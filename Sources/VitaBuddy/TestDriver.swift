@@ -14,7 +14,7 @@
     ///   `menu:<title>`, `tab:<title>`, `press:<id or label>`, `type:<id>=<text>`,
     ///   `choose:<id>=<item>` for a pop-up menu, `slide:<id>=<0 to 1>`, `capture:<file>`, `wait:<seconds>`,
     ///   `click:<id or label>` with the mouse, `row:<number>` in the pane's list,
-    ///   `find:<id or label>`, `around:<camera, microphone, locked, away or none>`.
+    ///   `find:<id or label>`, `screens:<number>` to simulate displays, `around:<camera, microphone, locked, away or none>`.
     @MainActor
     final class TestDriver {
         private let buddy: BuddyController
@@ -73,6 +73,9 @@
                 case "row": selectRow(Int(parts[1]) ?? 0)
                 case "find": if element(parts[1]) != nil { write("found \(parts[1])") }
                 case "around": Surroundings.simulated = Set([Hold(rawValue: parts[1])].compactMap(\.self))
+                case "screens":
+                    Screens.simulated = Int(parts[1])
+                    if buddy.isVisiting { describeScreens() }
                 case "tab": openTab(parts[1])
                 case "size":
                     let size = parts[1].split(separator: "x").compactMap { Double($0) }
@@ -256,11 +259,22 @@
         }
 
         private func questionShown() {
-            let panel = buddy.panel
-            let onScreen = panel.isVisible && (panel.screen?.frame.contains(panel.frame) ?? false)
-            write("panel at \(place(of: panel))")
-            write("panel onScreen=\(onScreen) appActive=\(NSApp.isActive)")
+            describeScreens()
+            for panel in buddy.panels {
+                let onScreen = panel.isVisible && (panel.screen?.frame.contains(panel.frame) ?? false)
+                write("panel at \(place(of: panel))")
+                write("panel onScreen=\(onScreen) appActive=\(NSApp.isActive)")
+            }
             if let answer = LaunchOptions.value(for: "--e2e-answer").flatMap(Answer.init) { click(answer) }
+        }
+
+        /// The displays that show the visit, and whether each window is on its own.
+        private func describeScreens() {
+            let shown = zip(buddy.panels, buddy.displays).map { panel, display in
+                let frame = Screens.connected.first { $0.display == display }?.frame ?? .zero
+                return "\(display.name)=\(panel.isVisible && frame.contains(panel.frame))"
+            }
+            write("shown on \(shown.joined(separator: ", "))")
         }
 
         /// Where the panel is in the usable part of the screen, in thirds.
@@ -274,10 +288,11 @@
 
         /// Sends real mouse events, so hit testing and the button are both covered.
         private func click(_ answer: Answer) {
-            guard let frame = buddy.model.buttonFrames[answer] else {
+            // The last one, so a visit on all screens is not answered on the main one.
+            guard let panel = buddy.panels.last, let frame = buddy.model.buttonFrames[answer] else {
                 return write("missing button \(answer)")
             }
-            click(CGPoint(x: frame.midX, y: buddy.panel.frame.height - frame.midY), in: buddy.panel)
+            click(CGPoint(x: frame.midX, y: panel.frame.height - frame.midY), in: panel)
             write("clicked \(answer)")
         }
 

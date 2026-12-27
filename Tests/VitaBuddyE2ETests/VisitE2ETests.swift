@@ -493,6 +493,68 @@ final class VisitE2ETests: XCTestCase {
         assertNothingMissing()
     }
 
+    // MARK: - Several screens
+
+    /// Sample 1 is the main one, and the last one is in use.
+    private func visit(on choice: String?, screens: Int = 3, then steps: String = "") throws {
+        let choose = choice.map { "choose:screen-menu=\($0);" } ?? ""
+        try launch([
+            "--e2e-steps",
+            "screens:\(screens);menu:Settings…;tab:Character;\(choose)press:try-character;wait:1.5" + steps,
+        ])
+        waitFor("steps done")
+        assertNothingMissing()
+    }
+
+    private var shown: [String] { lines.filter { $0.hasPrefix("shown on") } }
+
+    func testComesToTheScreenInUse() throws {
+        try visit(on: nil)
+        XCTAssertEqual(shown, ["shown on Sample 3=true"], "\(lines)")
+    }
+
+    func testComesToTheMainScreen() throws {
+        try visit(on: "Main Screen")
+        XCTAssertEqual(shown, ["shown on Sample 1=true"], "\(lines)")
+    }
+
+    func testOneAnswerIsEnoughOnAllScreens() throws {
+        try launch([
+            "--e2e-answer", "yes",
+            "--e2e-steps",
+            "screens:3;menu:Settings…;tab:Character;choose:screen-menu=All Screens;menu:Remind Me Now;wait:3;menu:Settings…",
+        ])
+        waitFor(
+            "shown on Sample 1=true, Sample 2=true, Sample 3=true",
+            "clicked yes",
+            "phase hidden",
+            "steps done"
+        )
+        XCTAssertEqual(lines.filter { $0 == "phase asking" }.count, 1, "\(lines)")
+        XCTAssertTrue(lines.last { $0.hasPrefix("menu") }?.contains("Water (1 of 8)") == true, "\(lines)")
+        XCTAssertEqual(outcomes, ["yes"])
+        assertNothingMissing()
+    }
+
+    func testChosenScreenIsRememberedAndReplacedWhileUnplugged() throws {
+        try visit(on: "Sample 2")
+        XCTAssertEqual(shown, ["shown on Sample 2=true"], "\(lines)")
+
+        quit()
+        try visit(on: nil)
+        XCTAssertEqual(shown, ["shown on Sample 2=true"], "\(lines)")
+
+        quit()
+        try visit(on: nil, screens: 1)
+        XCTAssertEqual(shown, ["shown on Sample 1=true"], "\(lines)")
+    }
+
+    func testMovesWhenItsScreenIsUnpluggedDuringAVisit() throws {
+        try visit(on: "Sample 2", then: ";screens:1;wait:0.5")
+        XCTAssertEqual(shown, ["shown on Sample 2=true", "shown on Sample 1=true"], "\(lines)")
+        XCTAssertEqual(lines.filter { $0 == "phase asking" }.count, 1, "\(lines)")
+    }
+
     // MARK: - Settings window
 
     func testWindowStaysTheSameOnEveryTab() throws {
