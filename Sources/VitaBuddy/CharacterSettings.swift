@@ -52,6 +52,9 @@ struct CharacterSettings: View {
             .formStyle(.grouped)
             preview.frame(width: 320)
         }
+        // Keeps the preview beside the form in a wide window.
+        .frame(maxWidth: 1040)
+        .frame(maxWidth: .infinity)
     }
 
     /// Works like the appearance choices in System Settings: a picture with a

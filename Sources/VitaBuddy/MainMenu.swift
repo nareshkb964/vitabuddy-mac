@@ -1,7 +1,7 @@
 import AppKit
 
-/// Never visible, because the app has no Dock icon. Without it, shortcuts such
-/// as copy, paste and close would not work in the settings window.
+/// Shows while the settings window is open. Shortcuts such as copy, paste, close
+/// and full screen come from here.
 @MainActor
 enum MainMenu {
     static func make(target: AnyObject, openSettings: Selector) -> NSMenu {
@@ -10,13 +10,36 @@ enum MainMenu {
         let redo = NSMenuItem(title: "Redo", action: Selector(("redo:")), keyEquivalent: "z")
         redo.keyEquivalentModifierMask = [.command, .shift]
 
+        let fullScreen = NSMenuItem(
+            title: "Enter Full Screen",
+            action: #selector(NSWindow.toggleFullScreen),
+            keyEquivalent: "f"
+        )
+        fullScreen.keyEquivalentModifierMask = [.command, .control]
+
         let menu = NSMenu()
         menu.addItem(
             submenu(
                 "VitaBuddy",
                 [
+                    NSMenuItem(
+                        title: "About VitaBuddy",
+                        action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)),
+                        keyEquivalent: ""
+                    ),
+                    .separator(),
                     settings,
-                    NSMenuItem(title: "Quit", action: #selector(NSApplication.terminate), keyEquivalent: "q"),
+                    .separator(),
+                    NSMenuItem(
+                        title: "Hide VitaBuddy",
+                        action: #selector(NSApplication.hide),
+                        keyEquivalent: "h"
+                    ),
+                    NSMenuItem(
+                        title: "Quit VitaBuddy",
+                        action: #selector(NSApplication.terminate),
+                        keyEquivalent: "q"
+                    ),
                 ]
             )
         )
@@ -33,10 +56,19 @@ enum MainMenu {
                 ]
             )
         )
+        menu.addItem(submenu("View", [fullScreen]))
         menu.addItem(
             submenu(
                 "Window",
-                [NSMenuItem(title: "Close", action: #selector(NSWindow.performClose), keyEquivalent: "w")]
+                [
+                    NSMenuItem(title: "Close", action: #selector(NSWindow.performClose), keyEquivalent: "w"),
+                    NSMenuItem(
+                        title: "Minimize",
+                        action: #selector(NSWindow.performMiniaturize),
+                        keyEquivalent: "m"
+                    ),
+                    NSMenuItem(title: "Zoom", action: #selector(NSWindow.performZoom), keyEquivalent: ""),
+                ]
             )
         )
         return menu

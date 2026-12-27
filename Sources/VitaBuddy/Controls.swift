@@ -304,10 +304,30 @@ struct DayRows: View {
 }
 
 extension View {
-    /// For a form without a preview. Rows as wide as the window would put labels
-    /// far from their switches. The scroll bar stays at the window's edge.
+    /// For a form without a preview: keeps its rows in the middle. Rows as wide as the
+    /// window would put labels far from their switches. The scroll bar stays at
+    /// the edge.
     func centredRows() -> some View {
-        contentMargins(.horizontal, 190, for: .scrollContent)
+        modifier(CentredRows())
+    }
+}
+
+private struct CentredRows: ViewModifier {
+    private let width: CGFloat = 620
+    @State private var available: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .contentMargins(
+                .horizontal,
+                available > width ? (available - width) / 2 : nil,
+                for: .scrollContent
+            )
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.width
+            } action: {
+                available = $0
+            }
     }
 }
 

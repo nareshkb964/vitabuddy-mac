@@ -74,6 +74,14 @@
                 case "find": if element(parts[1]) != nil { write("found \(parts[1])") }
                 case "around": Surroundings.simulated = Set([Hold(rawValue: parts[1])].compactMap(\.self))
                 case "tab": openTab(parts[1])
+                case "size":
+                    let size = parts[1].split(separator: "x").compactMap { Double($0) }
+                    settingsWindow?.setContentSize(CGSize(width: size[0], height: size[1]))
+                case "close": settingsWindow?.performClose(nil)
+                case "fullscreen": settingsWindow?.toggleFullScreen(nil)
+                case "reopen":
+                    _ = NSApp.delegate?.applicationShouldHandleReopen?(NSApp, hasVisibleWindows: false)
+                case "window": describeWindow()
                 case "wait": try? await Task.sleep(for: .seconds(Double(parts[1]) ?? 1))
                 case "capture": capture(to: parts[1])
                 default: write("missing step \(step)")
@@ -85,6 +93,18 @@
 
         private var settingsWindow: NSWindow? {
             NSApp.windows.first { $0.isVisible && $0.styleMask.contains(.titled) }
+        }
+
+        private func describeWindow() {
+            let state =
+                settingsWindow.map { window in
+                    let size = window.contentLayoutRect.size
+                    let least = window.contentMinSize
+                    let isFull = window.styleMask.contains(.fullScreen)
+                    return "\(Int(size.width))x\(Int(size.height)) "
+                        + "least=\(Int(least.width))x\(Int(least.height)) fullScreen=\(isFull)"
+                } ?? "closed"
+            write("state \(state) dock=\(NSApp.activationPolicy() == .regular)")
         }
 
         /// Finds a control by accessibility identifier or label. SwiftUI's own
