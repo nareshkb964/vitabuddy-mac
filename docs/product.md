@@ -64,9 +64,9 @@ The icon is a filled drop, or an outline while paused.
 
 ## Settings window
 
-Common choices take one click, and every text or number can be typed into a visible box. Changes apply and are saved at once; there is no Save button.
+A standard Mac settings window. Common choices are in pop-up menus, and **Custom** takes any other number or set of days. Changes apply and are saved at once; there is no Save button.
 
-- **Reminders:** the list, an editor and a live preview. **Add** offers Water, Stretch, Rest Eyes, Walk, Posture or an empty one. Drag to reorder. Deleting asks first. While a reply is being edited, the preview shows that reaction.
+- **Reminders:** the list, an editor and a live preview. **+** offers Water, Stretch, Rest Eyes, Walk, Posture or an empty one. Drag to reorder, or right-click to duplicate or delete. Deleting asks first. While a reply is being edited, the preview shows that reaction.
 - **Character:** who comes, size, animation, where it enters, leaves and stops, with a live preview.
 - **General:** start at login, and the version.
 

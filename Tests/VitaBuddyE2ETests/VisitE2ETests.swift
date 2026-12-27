@@ -123,9 +123,10 @@ final class VisitE2ETests: XCTestCase {
     func testAddedReminderIsEditedAndRemembered() throws {
         try launch([
             "--e2e-steps",
-            "menu:Settings…;press:add-reminder;press:template-blank;type:name=Yoga;type:interval=25;press:goal-4",
+            "menu:Settings…;choose:add-reminder=New Reminder;type:name=Yoga;choose:interval-menu=Custom;"
+                + "type:interval=25;choose:goal-menu=4 times a day",
         ])
-        waitFor("typed name", "typed interval", "pressed goal-4", "steps done")
+        waitFor("typed name", "typed interval", "chose 4 times a day", "steps done")
         assertNothingMissing()
 
         quit()
@@ -137,8 +138,8 @@ final class VisitE2ETests: XCTestCase {
         assertNothingMissing()
     }
 
-    func testOneClickChangesTheInterval() throws {
-        try launch(["--e2e-steps", "menu:Settings…;press:interval-120;menu:Settings…"])
+    func testPopUpMenuChangesTheInterval() throws {
+        try launch(["--e2e-steps", "menu:Settings…;choose:interval-menu=2 hours;menu:Settings…"])
         waitFor("steps done")
         XCTAssertTrue(lines.contains { $0.hasPrefix("menu Water in 120 minutes|") }, "\(lines)")
         assertNothingMissing()
@@ -148,8 +149,8 @@ final class VisitE2ETests: XCTestCase {
         try launch([
             "--e2e-answer", "yes",
             "--e2e-steps",
-            "menu:Settings…;press:Character;press:character-mochi;press:enter-left;press:leave-top;"
-                + "press:stop-left;press:size-large;press:try-character;wait:3;menu:Settings…",
+            "menu:Settings…;tab:Character;press:character-mochi;choose:enter-menu=Left;choose:leave-menu=Top;"
+                + "choose:stop-menu=Left;choose:size-menu=Large;press:try-character;wait:3;menu:Settings…",
         ])
         waitFor("scene mochi left-top animated=true", "clicked yes", "phase hidden", "steps done")
         XCTAssertTrue(lines.contains { $0.hasPrefix("panel onScreen=true") }, "\(lines)")
@@ -161,10 +162,23 @@ final class VisitE2ETests: XCTestCase {
         waitFor("scene mochi left-top animated=true", "phase asking")
     }
 
+    func testSetTimesAndSingleDays() throws {
+        try launch([
+            "--e2e-steps",
+            "menu:Settings…;choose:schedule-menu=At Set Times;press:add-time;choose:days-menu=Weekdays;"
+                + "choose:days-menu=Custom;press:day-2;press:day-3;press:day-4;press:day-5;press:day-6;"
+                + "wait:0.5;menu:Settings…",
+        ])
+        waitFor("chose Custom", "pressed day-6", "steps done")
+        // No day is left, so nothing can come.
+        XCTAssertTrue(lines.last { $0.hasPrefix("menu") }?.contains("Water in") == false, "\(lines)")
+        assertNothingMissing()
+    }
+
     func testStillModeFadesInstead() throws {
         try launch([
             "--e2e-answer", "no",
-            "--e2e-steps", "menu:Settings…;press:Character;press:animated;press:try-character",
+            "--e2e-steps", "menu:Settings…;tab:Character;press:animated;press:try-character",
         ])
         waitFor("scene drip right-right animated=false", "clicked no", "phase hidden")
         XCTAssertTrue(lines.contains { $0.hasPrefix("panel onScreen=true") }, "\(lines)")

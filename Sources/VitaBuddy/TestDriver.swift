@@ -11,8 +11,8 @@
     /// - `--e2e-menu <title>`: picks that menu item right after launch. Use `>` for
     ///   submenus, as in `Water>Remind Me Now`.
     /// - `--e2e-steps <steps>`: works the settings window. Steps are split by `;`:
-    ///   `menu:<title>`, `press:<id or label>`, `type:<id>=<text>`, `capture:<file>`,
-    ///   `wait:<seconds>`.
+    ///   `menu:<title>`, `tab:<title>`, `press:<id or label>`, `type:<id>=<text>`,
+    ///   `choose:<id>=<item>` for a pop-up menu, `capture:<file>`, `wait:<seconds>`.
     @MainActor
     final class TestDriver {
         private let buddy: BuddyController
@@ -58,6 +58,10 @@
                 case "type":
                     let pair = parts[1].split(separator: "=", maxSplits: 1).map(String.init)
                     await type(pair[1], into: pair[0])
+                case "choose":
+                    let pair = parts[1].split(separator: "=", maxSplits: 1).map(String.init)
+                    choose(pair[1], from: pair[0])
+                case "tab": openTab(parts[1])
                 case "wait": try? await Task.sleep(for: .seconds(Double(parts[1]) ?? 1))
                 case "capture": capture(to: parts[1])
                 default: write("missing step \(step)")
@@ -98,6 +102,32 @@
             write("pressed \(name)")
         }
 
+        /// Opens the pop-up menu for real, because SwiftUI fills it only then,
+        /// closes it again and picks the item.
+        private func choose(_ title: String, from name: String) {
+            guard let object = element(name) else { return }
+            guard let popUp = (object as? NSCell)?.controlView as? NSPopUpButton ?? object as? NSPopUpButton
+            else { return write("missing pop-up menu \(name), found \(object.className)") }
+            // An open menu runs its own event loop, which this timer still fires in.
+            let close = Timer(timeInterval: 0.2, repeats: false) { _ in
+                MainActor.assumeIsolated { popUp.menu?.cancelTrackingWithoutAnimation() }
+            }
+            RunLoop.main.add(close, forMode: .common)
+            popUp.performClick(nil)
+            guard let menu = popUp.menu, let index = menu.items.firstIndex(where: { $0.title == title })
+            else { return write("missing item \(title) in \(popUp.itemTitles)") }
+            menu.performActionForItem(at: index)
+            write("chose \(title)")
+        }
+
+        private func openTab(_ title: String) {
+            guard let item = settingsWindow?.toolbar?.items.first(where: { $0.label == title }),
+                let action = item.action
+            else { return write("missing tab \(title)") }
+            NSApp.sendAction(action, to: item.target, from: item)
+            write("opened \(title)")
+        }
+
         /// Clicks the box once with the mouse, types through the field editor as
         /// the keyboard would, and moves on without pressing Return.
         private func type(_ text: String, into name: String) async {
@@ -117,7 +147,8 @@
         }
 
         private func capture(to path: String) {
-            guard let view = settingsWindow?.contentView,
+            // The view around the content also holds the title and the toolbar.
+            guard let view = settingsWindow?.contentView?.superview,
                 let image = view.bitmapImageRepForCachingDisplay(in: view.bounds)
             else { return write("missing window") }
             // The window paints its own background, which the view alone leaves clear.

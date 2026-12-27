@@ -2,6 +2,16 @@
 
 Newest first. Add an entry when a choice would surprise the next person.
 
+## 2026-12-27: native settings window
+
+The owner asked for input fields like other Mac apps, and for Apple's design language. These entries replace the ones about chips, boxes and the segmented tabs below.
+
+- **Standard controls instead of our own chips and boxes.** They look right in every macOS version and with every accent colour, and work with the keyboard and VoiceOver.
+- **A pop-up menu with a Custom item for numbers.** It is what a Mac user expects, and 60 to 120 minutes is still one choice.
+- **Text fields keep their border.** System Settings often hides it, but the owner found borderless fields hard to recognise.
+- **Toolbar panes from `NSTabViewController`.** AppKit gives the standard look, and the window takes each pane's size, so it cannot be resized by hand.
+- **The e2e tests open each pop-up menu for real.** SwiftUI fills a menu only when it opens.
+
 ## 2026-12-27: P1 steps 2 to 6
 
 - **Chips and visible boxes instead of plain rows.** The first version hid its text fields and left only a stepper for the interval, so going from 60 to 120 minutes took many clicks. The owner found that very hard to use.

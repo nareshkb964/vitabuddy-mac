@@ -10,19 +10,16 @@ struct CharacterSettings: View {
     var body: some View {
         HStack(spacing: 0) {
             Form {
-                Section("Who comes") {
-                    HStack(spacing: 12) {
-                        ForEach(CharacterKind.allCases) { card($0) }
+                Section("Character") {
+                    HStack(spacing: 20) {
+                        ForEach(CharacterKind.allCases) { thumbnail($0) }
                     }
-                }
-                Section("Look") {
-                    row("Size") {
-                        ChipRow(
-                            choices: CharacterSize.allCases.map { ($0, $0.rawValue.capitalized) },
-                            id: "size",
-                            selection: $model.settings.size
-                        )
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+                    Picker("Size", selection: $model.settings.size) {
+                        ForEach(CharacterSize.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
                     }
+                    .accessibilityIdentifier("size-menu")
                     Toggle(isOn: $model.settings.isAnimated) {
                         Text("Animated")
                         Text("When off, the character fades in and stands still.")
@@ -30,15 +27,14 @@ struct CharacterSettings: View {
                     .accessibilityIdentifier("animated")
                 }
                 Section("Movement") {
-                    row("Enters from") { edges("enter", $model.settings.enterFrom) }
-                    row("Leaves toward") { edges("leave", $model.settings.leaveToward) }
-                    row("Stops at") {
-                        ChipRow(
-                            choices: [(StopPosition.left, "Left"), (.centre, "Centre"), (.right, "Right")],
-                            id: "stop",
-                            selection: $model.settings.stopAt
-                        )
+                    edges("Enters from", "enter-menu", $model.settings.enterFrom)
+                    Picker("Stops at", selection: $model.settings.stopAt) {
+                        Text("Left").tag(StopPosition.left)
+                        Text("Centre").tag(StopPosition.centre)
+                        Text("Right").tag(StopPosition.right)
                     }
+                    .accessibilityIdentifier("stop-menu")
+                    edges("Leaves toward", "leave-menu", $model.settings.leaveToward)
                 }
             }
             .formStyle(.grouped)
@@ -46,31 +42,32 @@ struct CharacterSettings: View {
         }
     }
 
-    private func card(_ kind: CharacterKind) -> some View {
+    /// Works like the appearance choices in System Settings: a picture with a
+    /// ring in the accent colour around the chosen one.
+    private func thumbnail(_ kind: CharacterKind) -> some View {
         let isOn = model.settings.character == kind
         return Button {
             model.settings.character = kind
         } label: {
-            VStack(spacing: 4) {
+            VStack(spacing: 6) {
                 CharacterView(
                     kind: kind,
                     pose: Pose(scene: BuddyScene(phase: .asking, isAnimated: false), time: 0)
                 )
-                .scaleEffect(0.6, anchor: .bottom)
-                .frame(width: 100, height: 100, alignment: .bottom)
-                Text(kind.name).font(.headline)
-                Text(kind.summary).font(.caption).foregroundStyle(.secondary)
+                .scaleEffect(0.5, anchor: .bottom)
+                .frame(width: 104, height: 84, alignment: .bottom)
+                .background(Theme.stage, in: .rect(cornerRadius: 8))
+                .padding(3)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 11)
+                        .strokeBorder(isOn ? Theme.selection : .clear, lineWidth: 3)
+                }
+                Text(kind.name).fontWeight(isOn ? .semibold : .regular)
             }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 10)
-            .background(Theme.stage, in: .rect(cornerRadius: 12))
-            .overlay {
-                RoundedRectangle(cornerRadius: 12)
-                    .strokeBorder(isOn ? Theme.primaryButton : .clear, lineWidth: 3)
-            }
-            .contentShape(.rect(cornerRadius: 12))
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .help(kind.summary)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(kind.name), \(kind.summary)")
         .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
@@ -78,19 +75,11 @@ struct CharacterSettings: View {
         .accessibilityAction { model.settings.character = kind }
     }
 
-    private func row(_ title: String, @ViewBuilder content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.subheadline).foregroundStyle(.secondary)
-            content()
+    private func edges(_ title: String, _ id: String, _ selection: Binding<EdgeChoice>) -> some View {
+        Picker(title, selection: selection) {
+            ForEach(EdgeChoice.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
         }
-    }
-
-    private func edges(_ id: String, _ selection: Binding<EdgeChoice>) -> some View {
-        ChipRow(
-            choices: EdgeChoice.allCases.map { ($0, $0.rawValue.capitalized) },
-            id: id,
-            selection: selection
-        )
+        .accessibilityIdentifier(id)
     }
 
     private var preview: some View {
@@ -115,7 +104,6 @@ struct CharacterSettings: View {
             .pickerStyle(.segmented)
             .labelsHidden()
             Button("Try on Screen") { onTry(sample) }
-                .controlSize(.large)
                 .accessibilityIdentifier("try-character")
             Spacer()
         }

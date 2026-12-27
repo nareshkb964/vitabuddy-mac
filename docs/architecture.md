@@ -41,7 +41,7 @@ Swift 6, SwiftUI and AppKit, built with Swift Package Manager. There is no Xcode
 | `BuddyScene` | Everything needed to draw one moment, and `BuddyView`, which draws it |
 | `SpeechBubble`, `CharacterView`, `Pose` | Bubble, characters, and their joints and faces |
 | `SettingsWindowController`, `RemindersSettings`, `ReminderEditor`, `CharacterSettings`, `GeneralSettings` | Settings window |
-| `Controls` | Chips, boxes and the preview used in the settings |
+| `Controls` | Form rows for text, numbers, times and days, and the preview |
 | `Theme` | Every colour |
 | `LaunchOptions`, `TestDriver`, `Snapshots` | Test hooks, active only in debug builds |
 

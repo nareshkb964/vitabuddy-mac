@@ -54,6 +54,11 @@ enum Theme {
 
     static let stage = Color(nsColor: .quaternarySystemFill)
 
+    /// Follows the accent colour the user chose in System Settings.
+    static let selection = Color(nsColor: .controlAccentColor)
+    static let list = Color(nsColor: .controlBackgroundColor)
+    static let listBorder = Color(nsColor: .separatorColor)
+
     static let primaryButton = Color(nsColor: .systemBlue)
     static let primaryButtonText = Color.white
     static let secondaryButton = Color(nsColor: .labelColor).opacity(0.1)

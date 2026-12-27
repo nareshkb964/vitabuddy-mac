@@ -7,7 +7,6 @@ struct RemindersSettings: View {
     @Bindable var model: AppModel
     let onTry: (Reminder) -> Void
     @State private var selection: UUID?
-    @State private var isChoosing = false
     @State private var isConfirmingDelete = false
 
     var body: some View {
@@ -17,12 +16,14 @@ struct RemindersSettings: View {
                 Divider()
                 listButtons
             }
+            .background(Theme.list)
+            .clipShape(.rect(cornerRadius: 8))
+            .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.listBorder) }
             .frame(width: 210)
-            Divider()
+            .padding([.leading, .vertical], 20)
             detail.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .onAppear { selection = selection ?? model.reminders.first?.id }
-        .onChange(of: selection) { _, new in if new != nil { isChoosing = false } }
         .alert("Delete “\(selected?.displayName ?? "")”?", isPresented: $isConfirmingDelete) {
             Button("Delete", role: .destructive) {
                 if let selection { self.selection = model.reminders.delete(selection) }
@@ -56,27 +57,57 @@ struct RemindersSettings: View {
             }
             .onMove { model.reminders.move(fromOffsets: $0, toOffset: $1) }
         }
+        .listStyle(.inset)
+        .scrollContentBackground(.hidden)
+        .contextMenu(forSelectionType: UUID.self) { ids in
+            if let id = ids.first {
+                Button("Duplicate") { selection = model.reminders.duplicate(id) }
+                Button("Delete…") {
+                    selection = id
+                    isConfirmingDelete = true
+                }
+            }
+        }
+        .onDeleteCommand { isConfirmingDelete = selected != nil }
     }
 
     private var listButtons: some View {
-        HStack(spacing: 2) {
-            Button {
-                selection = nil
-                isChoosing = true
-            } label: {
-                Label("Add", systemImage: "plus").padding(4).contentShape(.rect)
+        HStack(spacing: 0) {
+            addMenu {
+                Image(systemName: "plus").frame(width: 26, height: 22).contentShape(.rect)
             }
+            .menuStyle(.button)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .help("Add Reminder")
+            .accessibilityLabel("Add Reminder")
             .accessibilityIdentifier("add-reminder")
+            iconButton("Delete Reminder", symbol: "minus", id: "delete-reminder") {
+                isConfirmingDelete = true
+            }
             Spacer()
             iconButton("Duplicate Reminder", symbol: "plus.square.on.square", id: "duplicate-reminder") {
                 if let selection { self.selection = model.reminders.duplicate(selection) }
             }
-            iconButton("Delete Reminder", symbol: "trash", id: "delete-reminder") {
-                isConfirmingDelete = true
-            }
         }
         .buttonStyle(.borderless)
-        .padding(6)
+        .padding(4)
+    }
+
+    private func addMenu(@ViewBuilder label: () -> some View) -> some View {
+        Menu {
+            ForEach(ReminderTemplate.allCases.filter { $0 != .blank }) { template in
+                Button(template.reminder.name, systemImage: template.symbol) { add(template) }
+            }
+            Divider()
+            Button("New Reminder", systemImage: ReminderTemplate.blank.symbol) { add(.blank) }
+        } label: {
+            label()
+        }
+    }
+
+    private func add(_ template: ReminderTemplate) {
+        selection = model.reminders.add(template)
     }
 
     private func iconButton(
@@ -90,6 +121,7 @@ struct RemindersSettings: View {
                 .labelStyle(.iconOnly)
                 .frame(width: 26, height: 22)
                 .contentShape(.rect)
+                .foregroundStyle(selected == nil ? .tertiary : .primary)
         }
         .help(title)
         .accessibilityIdentifier(id)
@@ -97,12 +129,18 @@ struct RemindersSettings: View {
     }
 
     @ViewBuilder private var detail: some View {
-        if let selected, !isChoosing {
+        if let selected {
             ReminderEditor(reminder: binding(for: selected), settings: model.settings) { onTry(selected) }
                 // A fresh editor per reminder, so half-typed text never moves to another one.
                 .id(selected.id)
         } else {
-            TemplateChooser { selection = model.reminders.add($0) }
+            ContentUnavailableView {
+                Label("No Reminder Selected", systemImage: "drop")
+            } description: {
+                Text("Select a reminder in the list, or add a new one.")
+            } actions: {
+                addMenu { Text("Add Reminder") }.fixedSize()
+            }
         }
     }
 
@@ -113,42 +151,6 @@ struct RemindersSettings: View {
         } set: {
             model.reminders[reminder.id] = $0
         }
-    }
-}
-
-private struct TemplateChooser: View {
-    let onChoose: (ReminderTemplate) -> Void
-
-    var body: some View {
-        VStack(spacing: 6) {
-            Text("What should your buddy remind you about?").font(.title2.bold())
-            Text("Pick one to start with. You can change everything afterwards.").foregroundStyle(.secondary)
-            LazyVGrid(columns: Array(repeating: GridItem(.fixed(180), spacing: 12), count: 3), spacing: 12) {
-                ForEach(ReminderTemplate.allCases) { template in
-                    let reminder = template.reminder
-                    Button {
-                        onChoose(template)
-                    } label: {
-                        VStack(spacing: 8) {
-                            Image(systemName: template.symbol).font(.title).foregroundStyle(
-                                Theme.primaryButton
-                            )
-                            Text(template == .blank ? "Something Else" : reminder.name).font(.headline)
-                            Text(template == .blank ? "Start from scratch" : reminder.schedule.summary)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        .frame(width: 180, height: 110)
-                        .background(Theme.stage, in: .rect(cornerRadius: 12))
-                        .contentShape(.rect(cornerRadius: 12))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("template-\(template.rawValue)")
-                }
-            }
-            .padding(.top, 16)
-        }
-        .padding()
     }
 }
 

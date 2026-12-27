@@ -1,6 +1,6 @@
 # Brand
 
-VitaBuddy should look like it came with the Mac: Apple system colours, the system font and SF Symbols.
+VitaBuddy should look like it came with the Mac. Follow Apple's [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/): system controls, system colours, the system font and SF Symbols.
 
 ## Colours
 
@@ -13,8 +13,9 @@ Colours are defined only in [Theme.swift](../Sources/VitaBuddy/Theme.swift). The
 | Sprout | `systemOrange` to `systemBrown`, leaves `systemGreen` | by macOS | by macOS |
 | Balloon | `systemRed` | by macOS | by macOS |
 | Yes button | `systemBlue`, white text | `#0088FF` | `#0091FF` |
-| Chosen chips and cards | `systemBlue`, white text | `#0088FF` | `#0091FF` |
-| No button and other chips | `labelColor` at 10% | light grey | dark grey |
+| Ring around the chosen character | `controlAccentColor` | set by the user | set by the user |
+| Settings list | `controlBackgroundColor`, border `separatorColor` | by macOS | by macOS |
+| No button | `labelColor` at 10% | light grey | dark grey |
 | Cheeks | `systemPink` at 45% | `#FF2D55` | `#FF375F` |
 | Bubble | `controlBackgroundColor` | `#FFFFFF` | `#1E1E1E` |
 | Later link | `linkColor` | by macOS | by macOS |
@@ -32,9 +33,27 @@ The app follows the system setting. Check every visual change in both modes; [te
 ## Type and shape
 
 - System font through text styles: `headline` for the title, `subheadline` for detail
-- Settings: text goes in visible boxes with the label above, and common choices are chips that take one click. Never make a stepper the only quick way to change a number
 - Bubble corners of 16 pt, and capsule buttons
 - Menu-bar icon: SF Symbols `drop.fill`, or `drop` while paused
+
+## Settings window
+
+Only the characters and their bubble have a style of their own. Everything else is a standard Mac control, in its standard size:
+
+| For | Use |
+| --- | --- |
+| Panes | Icons in the toolbar. The window takes the open pane's name and size |
+| Rows | A grouped form, with the label on the left and the control on the right |
+| Text | A bordered text field, all the same width. Grey text shows what an empty field means |
+| One of several choices | A pop-up menu |
+| A number | A pop-up menu of common values, with **Custom** showing a field and stepper. Never a stepper alone |
+| Days | A pop-up menu, with **Custom** showing one button per day |
+| A time | A time field with a stepper |
+| On or off | A switch |
+| The list | A bordered list with **+** and **−** below it |
+| Choosing a character | Pictures with a ring in the accent colour, as for Appearance in System Settings |
+
+Use title case for menu items, buttons and section titles, and sentence case for row labels.
 
 ## Characters
 

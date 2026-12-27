@@ -71,3 +71,9 @@ Open it, start step 2
 ```text
 in p1 step2 do the few improvements, the UI looks ok but the UX is very bad from 60 minutes to 120 minute i need click the button multiple times and this is for all the text fields. see the changes again and make it user friendly and lets complete the p1 in one go and open the single pr for p1
 ```
+
+## 7. 2026-12-27: native Mac input fields
+
+```text
+I need change in input fields, it must be like mac application style. i need this app to be follow apple design language
+```

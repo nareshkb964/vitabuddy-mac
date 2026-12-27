@@ -27,6 +27,7 @@ struct GeneralSettings: View {
                 Text("Your reminders stay on this Mac. VitaBuddy never goes online.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .formStyle(.grouped)

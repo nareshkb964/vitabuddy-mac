@@ -1,46 +1,13 @@
 import SwiftUI
 import VitaBuddyCore
 
-/// A row of choices where one click is enough.
-struct ChipRow<Value: Hashable>: View {
-    let choices: [(value: Value, title: String)]
-    let id: String
-    @Binding var selection: Value
+/// Fields in a settings form line up at this width, on the trailing side.
+private let fieldWidth: CGFloat = 270
 
-    var body: some View {
-        HStack(spacing: 6) {
-            ForEach(choices, id: \.value) { value, title in
-                Chip(title: title, isOn: selection == value) { selection = value }
-                    .accessibilityIdentifier("\(id)-\(value)")
-            }
-        }
-    }
-}
-
-struct Chip: View {
+/// A standard text field with its label on the left.
+struct TextRow<Focus: Hashable>: View {
     let title: String
-    let isOn: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Text(title)
-                .padding(.horizontal, 10)
-                .frame(minWidth: 30, minHeight: 26)
-                .foregroundStyle(isOn ? Theme.primaryButtonText : Theme.secondaryButtonText)
-                .background(isOn ? Theme.primaryButton : Theme.secondaryButton, in: .capsule)
-                .contentShape(.capsule)
-        }
-        .buttonStyle(.plain)
-        .fixedSize()
-        .accessibilityAddTraits(isOn ? .isSelected : [])
-    }
-}
-
-/// A text box that takes the full width, with its label above.
-struct BoxField<Focus: Hashable>: View {
-    let title: String
-    /// Grey text that shows what happens when the box is empty.
+    /// Grey text that shows what happens when the field is empty.
     let blank: String
     let limit: Int
     let id: String
@@ -49,19 +16,12 @@ struct BoxField<Focus: Hashable>: View {
     let equals: Focus
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Text(title).font(.subheadline).foregroundStyle(.secondary)
-                Spacer()
-                if focus.wrappedValue == equals {
-                    Text("\(text.count) of \(limit)").font(.caption).foregroundStyle(.tertiary)
-                }
-            }
-            .accessibilityHidden(true)
+        LabeledContent(title) {
             TextField(title, text: $text, prompt: Text(blank))
                 .labelsHidden()
                 .textFieldStyle(.roundedBorder)
-                .controlSize(.large)
+                .multilineTextAlignment(.leading)
+                .frame(width: fieldWidth)
                 .focused(focus, equals: equals)
                 .accessibilityIdentifier(id)
                 .onChange(of: text) { _, new in
@@ -71,8 +31,50 @@ struct BoxField<Focus: Hashable>: View {
     }
 }
 
-/// A box for a whole number. It applies while typing, with no need for Return.
-struct NumberBox: View {
+/// A pop-up menu of common numbers. Its last item, Custom, shows a row below
+/// with a field for any other number.
+struct NumberRows: View {
+    let title: String
+    let choices: [(value: Int, title: String)]
+    let range: ClosedRange<Int>
+    let step: Int
+    let unit: String
+    let id: String
+    @Binding var value: Int
+    @State private var wantsCustom = false
+
+    private var isCustom: Bool { wantsCustom || !choices.contains { $0.value == value } }
+
+    var body: some View {
+        Picker(title, selection: choice) {
+            ForEach(choices, id: \.value) { Text($0.title).tag(Int?.some($0.value)) }
+            Divider()
+            Text("Custom").tag(Int?.none)
+        }
+        .accessibilityIdentifier("\(id)-menu")
+        if isCustom {
+            LabeledContent("Custom") {
+                HStack(spacing: 4) {
+                    NumberField(title: title, range: range, id: id, value: $value)
+                    Stepper(title, value: $value, in: range, step: step).labelsHidden()
+                    Text(unit).padding(.leading, 4)
+                }
+            }
+        }
+    }
+
+    private var choice: Binding<Int?> {
+        Binding {
+            isCustom ? nil : value
+        } set: { new in
+            wantsCustom = new == nil
+            if let new { value = new }
+        }
+    }
+}
+
+/// A field for a whole number. It applies while typing, with no need for Return.
+private struct NumberField: View {
     let title: String
     let range: ClosedRange<Int>
     let id: String
@@ -84,33 +86,30 @@ struct NumberBox: View {
         TextField(title, text: $text)
             .labelsHidden()
             .textFieldStyle(.roundedBorder)
-            .controlSize(.large)
-            .multilineTextAlignment(.center)
-            .frame(width: 60)
+            .multilineTextAlignment(.trailing)
+            .monospacedDigit()
+            .frame(width: 56)
             .focused($isFocused)
             .accessibilityIdentifier(id)
             .onAppear { text = String(value) }
             .onChange(of: text) { _, new in
                 if let number = Int(new), range.contains(number) { value = number }
             }
-            // A chip was clicked, or something unusable was left in the box.
+            // The stepper was used, or something unusable was left in the field.
             .onChange(of: value) { _, new in if Int(text) != new { text = String(new) } }
             .onChange(of: isFocused) { _, focused in if !focused { text = String(value) } }
     }
 }
 
 /// A time of day, as minutes after midnight.
-struct TimeBox: View {
+struct TimePicker: View {
     let title: String
     let id: String
     @Binding var minutes: Int
 
     var body: some View {
         DatePicker(title, selection: date, displayedComponents: .hourAndMinute)
-            .labelsHidden()
             .datePickerStyle(.stepperField)
-            .controlSize(.large)
-            .fixedSize()
             .accessibilityIdentifier(id)
     }
 
@@ -125,20 +124,55 @@ struct TimeBox: View {
     }
 }
 
-struct DayPicker: View {
+/// A pop-up menu of common sets of days. Its last item, Custom, shows a row
+/// below for choosing single days.
+struct DayRows: View {
     @Binding var days: Set<Int>
+    @State private var wantsCustom = false
+
+    private static let choices = [Schedule.everyDay, Schedule.weekdays, Schedule.weekend]
+    private var isCustom: Bool { wantsCustom || !Self.choices.contains(days) }
 
     var body: some View {
-        let calendar = Calendar.autoupdatingCurrent
-        HStack(spacing: 6) {
-            // Starts the week on the user's own first day.
-            ForEach((0..<7).map { (calendar.firstWeekday - 1 + $0) % 7 + 1 }, id: \.self) { day in
-                Chip(title: calendar.shortWeekdaySymbols[day - 1], isOn: days.contains(day)) {
-                    days.formSymmetricDifference([day])
+        Picker("Repeat", selection: choice) {
+            Text("Every Day").tag(Set<Int>?.some(Schedule.everyDay))
+            Text("Weekdays").tag(Set<Int>?.some(Schedule.weekdays))
+            Text("Weekends").tag(Set<Int>?.some(Schedule.weekend))
+            Divider()
+            Text("Custom").tag(Set<Int>?.none)
+        }
+        .accessibilityIdentifier("days-menu")
+        if isCustom {
+            LabeledContent("Days") {
+                HStack(spacing: 4) {
+                    let calendar = Calendar.autoupdatingCurrent
+                    // Starts the week on the user's own first day.
+                    ForEach((0..<7).map { (calendar.firstWeekday - 1 + $0) % 7 + 1 }, id: \.self) { day in
+                        Toggle(calendar.shortWeekdaySymbols[day - 1], isOn: isOn(day))
+                            .toggleStyle(.button)
+                            .accessibilityLabel(calendar.weekdaySymbols[day - 1])
+                            .accessibilityIdentifier("day-\(day)")
+                    }
                 }
-                .accessibilityLabel(calendar.weekdaySymbols[day - 1])
-                .accessibilityIdentifier("day-\(day)")
+                .fixedSize()
             }
+        }
+    }
+
+    private var choice: Binding<Set<Int>?> {
+        Binding {
+            isCustom ? nil : days
+        } set: { new in
+            wantsCustom = new == nil
+            if let new { days = new }
+        }
+    }
+
+    private func isOn(_ day: Int) -> Binding<Bool> {
+        Binding {
+            days.contains(day)
+        } set: { isOn in
+            if isOn { days.insert(day) } else { days.remove(day) }
         }
     }
 }

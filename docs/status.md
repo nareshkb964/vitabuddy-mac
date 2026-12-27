@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-27
 
-**Now:** all of P1 is built and in one pull request from `feat/p1`, waiting for the owner's review.
+**Now:** all of P1 is in one pull request from `feat/p1`, ready for the owner to merge.
 **Next:** merge it, then agree the P2 scope in [roadmap.md](roadmap.md).
 
 | Phase | State |
