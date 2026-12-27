@@ -66,6 +66,17 @@ final class BuddyController {
         startTicking()
     }
 
+    /// Sends the character away without an answer. Returns false when it is
+    /// already leaving or has been answered.
+    func leaveEarly() -> Bool {
+        let wasWalkingIn = director.phase == .walkingIn
+        guard director.leave() else { return false }
+        // Back the way it came, or it would jump to the other edge.
+        if wasWalkingIn { model.scene.exit = model.scene.entry }
+        publishPhase()
+        return true
+    }
+
     private func answer(_ answer: Answer) {
         guard director.answer(answer) else { return }
         onAnswer?(answer)

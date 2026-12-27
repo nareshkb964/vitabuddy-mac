@@ -12,7 +12,9 @@
     ///   submenus, as in `Water>Remind Me Now`.
     /// - `--e2e-steps <steps>`: works the settings window. Steps are split by `;`:
     ///   `menu:<title>`, `tab:<title>`, `press:<id or label>`, `type:<id>=<text>`,
-    ///   `choose:<id>=<item>` for a pop-up menu, `slide:<id>=<0 to 1>`, `capture:<file>`, `wait:<seconds>`.
+    ///   `choose:<id>=<item>` for a pop-up menu, `slide:<id>=<0 to 1>`, `capture:<file>`, `wait:<seconds>`,
+    ///   `click:<id or label>` with the mouse, `row:<number>` in the pane's list,
+    ///   `find:<id or label>`, `around:<camera, microphone, locked, away or none>`.
     @MainActor
     final class TestDriver {
         private let buddy: BuddyController
@@ -64,6 +66,10 @@
                 case "slide":
                     let pair = parts[1].split(separator: "=", maxSplits: 1).map(String.init)
                     slide(pair[0], to: Double(pair[1]) ?? 0)
+                case "click": clickMiddle(of: parts[1])
+                case "row": selectRow(Int(parts[1]) ?? 0)
+                case "find": if element(parts[1]) != nil { write("found \(parts[1])") }
+                case "around": Surroundings.simulated = Set([Hold(rawValue: parts[1])].compactMap(\.self))
                 case "tab": openTab(parts[1])
                 case "wait": try? await Task.sleep(for: .seconds(Double(parts[1]) ?? 1))
                 case "capture": capture(to: parts[1])
@@ -139,6 +145,10 @@
             else { return write("missing tab \(title)") }
             NSApp.sendAction(action, to: item.target, from: item)
             write("opened \(title)")
+            // Later, because a window that resizes takes a moment.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                if let frame = self.settingsWindow?.frame { self.write("window \(frame)") }
+            }
         }
 
         /// Clicks the box once with the mouse, types through the field editor as
@@ -157,6 +167,28 @@
             editor.selectAll(nil)
             editor.insertText(text, replacementRange: editor.selectedRange())
             write("typed \(name)")
+        }
+
+        /// For rows and segments, which cannot be pressed.
+        private func clickMiddle(of name: String) {
+            guard let window = settingsWindow, let object = element(name),
+                let frame = (object.value(forKey: "accessibilityFrame") as? NSValue)?.rectValue
+            else { return }
+            click(window.convertPoint(fromScreen: CGPoint(x: frame.midX, y: frame.midY)), in: window)
+            write("clicked \(name)")
+        }
+
+        /// Selects a row of the pane's first list, counting headers, from 0. A
+        /// list ignores clicks while its app is in the background, as it is in tests.
+        private func selectRow(_ row: Int) {
+            func list(in view: NSView) -> NSTableView? {
+                view as? NSTableView ?? view.subviews.lazy.compactMap(list).first
+            }
+            guard let window = settingsWindow, let list = window.contentView.flatMap(list),
+                row < list.numberOfRows
+            else { return write("missing row \(row)") }
+            list.selectRowIndexes([row], byExtendingSelection: false)
+            write("selected row \(row)")
         }
 
         private func capture(to path: String) {

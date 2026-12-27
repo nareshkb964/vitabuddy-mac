@@ -24,13 +24,16 @@ struct GeneralSettings: View {
             Section {
                 LabeledContent("Version", value: version)
             } footer: {
-                Text("Your reminders stay on this Mac. VitaBuddy never goes online.")
+                Text("Your reminders and history stay on this Mac. VitaBuddy never goes online.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .formStyle(.grouped)
+        // Rows as wide as the window would put labels far from their switches.
+        .frame(maxWidth: 620)
+        .frame(maxWidth: .infinity)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) {
             _ in
             status = SMAppService.mainApp.status

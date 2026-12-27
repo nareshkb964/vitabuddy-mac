@@ -13,11 +13,16 @@ final class AppModel {
     var settings: AppSettings {
         didSet { if settings != oldValue { onSettingsChange?() } }
     }
+    /// Only `AppDelegate` changes this, together with the file.
+    var history: History
     @ObservationIgnored var onRemindersChange: (() -> Void)?
     @ObservationIgnored var onSettingsChange: (() -> Void)?
+    /// Deletes one reminder's history, or all of it.
+    @ObservationIgnored var onDeleteHistory: ((UUID?) -> Void)?
 
-    init(reminders: [Reminder], settings: AppSettings) {
+    init(reminders: [Reminder], settings: AppSettings, history: History) {
         self.reminders = reminders
         self.settings = settings
+        self.history = history
     }
 }

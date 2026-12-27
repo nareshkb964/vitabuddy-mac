@@ -67,18 +67,13 @@ public struct Schedule: Codable, Equatable, Sendable {
     }
 
     private func allows(_ date: Date, calendar: Calendar) -> Bool {
-        let parts = calendar.dateComponents([.weekday, .hour, .minute], from: date)
-        guard let weekday = parts.weekday, let hour = parts.hour, let minute = parts.minute else {
-            return false
-        }
-        guard hasActiveHours, activeStart != activeEnd else { return days.contains(weekday) }
-        let time = hour * 60 + minute
-        if activeStart < activeEnd {
-            return days.contains(weekday) && (activeStart..<activeEnd).contains(time)
-        }
-        // Past midnight, the hours still belong to the day they started on.
-        if time >= activeStart { return days.contains(weekday) }
-        return time < activeEnd && days.contains(weekday == 1 ? 7 : weekday - 1)
+        // Without active hours, an equal start and end mean the whole day.
+        let window = DayWindow(
+            days: days,
+            start: hasActiveHours ? activeStart : 0,
+            end: hasActiveHours ? activeEnd : 0
+        )
+        return window.contains(date, calendar: calendar)
     }
 
     private func upcoming(_ times: [Int], from start: Date, calendar: Calendar) -> Date? {

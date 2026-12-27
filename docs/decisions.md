@@ -2,6 +2,19 @@
 
 Newest first. Add an entry when a choice would surprise the next person.
 
+## 2026-12-27: P2
+
+- **Every settings pane has the same size.** Mac settings windows often resize for each pane, but the owner found the jumping distracting.
+- **The history is a text file with one line per visit,** not a database. It needs no dependency, a year is about 1 MB, and adding a line cannot harm earlier ones.
+- **Each visit keeps the name and goal of its time.** Deleted reminders can still be shown, and a new goal does not rewrite old streaks.
+- **`DailyLog` stays.** Deleting the history should not bring back a reminder that already reached its goal today.
+- **The camera and microphone are checked only when a reminder is due,** and once a second during a visit. The app stays idle otherwise.
+- **The device decides, not the list of recording apps.** macOS lists a process as recording even when no microphone is on.
+- **A wait of 30 seconds after a call.** The character should not appear the moment someone hangs up.
+- **Quiet hours skip, calls wait.** Nobody wants the whole night's reminders in the morning, but one missed during a call is still useful.
+- **"Until tomorrow" ends at midnight,** when goals start again too.
+- **Two colours in the chart.** Yes is what matters; the table below it lists the other answers.
+
 ## 2026-12-27: native settings window
 
 The owner asked for input fields like other Mac apps, and for Apple's design language. These entries replace the ones about chips, boxes and the segmented tabs below.
@@ -10,7 +23,7 @@ The owner asked for input fields like other Mac apps, and for Apple's design lan
 - **Text fields follow a picture from the owner:** a white box with soft corners that starts right after its label. It is the one control we draw ourselves.
 - **Sliders for every time, always with a field beside them.** The owner asked for sliders. They are quick but coarse, so the field sets the exact minute.
 - **The interval slider stops at 4 hours.** A longer range would make the common values hard to hit. The field takes up to 24 hours.
-- **Toolbar panes from `NSTabViewController`.** AppKit gives the standard look, and the window takes each pane's size, so it cannot be resized by hand.
+- **Toolbar panes from `NSTabViewController`.** AppKit gives the standard look. The window cannot be resized by hand.
 - **The e2e tests open each pop-up menu for real.** SwiftUI fills a menu only when it opens.
 - **Speed changes only coming and going.** Quick is 1.6 times natural and relaxed is 0.65 times. The legs speed up too, so the feet do not slide. How long the question and the reaction stay is the same at every speed.
 

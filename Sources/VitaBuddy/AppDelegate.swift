@@ -9,17 +9,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let logger = Logger(subsystem: "com.vitabuddy.app", category: "app")
     private let calendar = Calendar.autoupdatingCurrent
     private lazy var store = Store(defaults: options.defaults)
-    private lazy var model = AppModel(reminders: store.loadReminders(), settings: store.loadSettings())
+    private lazy var historyFile = HistoryFile(url: options.historyURL)
+    private lazy var model = AppModel(
+        reminders: store.loadReminders(),
+        settings: store.loadSettings(),
+        history: loadHistory()
+    )
     private lazy var log = store.loadLog()
     private lazy var scheduler = ReminderScheduler(gap: options.gap, calendar: calendar)
+    private lazy var gate = HoldGate(grace: options.holdGrace)
     private lazy var buddy = BuddyController(timing: options.timing, walkOverride: options.walk)
     private lazy var statusItem = StatusItemController(actions: self)
     private lazy var settingsWindow = SettingsWindowController(model: model) { [weak self] in
         self?.summon(for: $0, isTrial: true)
     }
     private var timer: Timer?
-    /// The user chose "Later" during this visit.
-    private var isSnoozing = false
+    /// Looks for the start of a call during a visit.
+    private var callTimer: Timer?
+    /// What the user answered during this visit.
+    private var outcome: Visit.Outcome?
+    /// This visit was cut short by a call.
+    private var isInterrupted = false
     #if DEBUG
         private var testDriver: TestDriver?
     #endif
@@ -35,16 +45,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.onSettingsChange = { [weak self] in
             guard let self else { return }
             save { try store.save(model.settings) }
+            // Quiet hours may have changed.
+            reschedule()
         }
+        model.onDeleteHistory = { [weak self] in self?.deleteHistory($0) }
         #if DEBUG
             if CommandLine.arguments.contains("--night") {
                 NSApp.appearance = NSAppearance(named: .darkAqua)
             }
             if Snapshots.renderIfRequested() { return NSApp.terminate(nil) }
+            if options.defaults != .standard { Surroundings.simulated = [] }
             testDriver = TestDriver(buddy: buddy, statusItem: statusItem)
         #endif
         NSApp.mainMenu = MainMenu.make(target: self, openSettings: #selector(openSettings))
+        // The first Water reminder gets its identity here. Without this it would
+        // be a new one at each launch, and lose its count and history.
+        save { try store.save(model.reminders) }
         observeClock()
+        if let pause = store.loadPause() { scheduler.pause(pause) }
         reschedule()
     }
 
@@ -85,11 +103,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func phaseChanged(to phase: Phase) {
         switch phase {
         case .walkingIn:
-            isSnoozing = false
-            if !buddy.isTrial { scheduler.visitStarted(buddy.model.scene.reminder.id) }
+            outcome = nil
+            isInterrupted = false
+            if !buddy.isTrial {
+                scheduler.visitStarted(buddy.model.scene.reminder.id)
+                watchForCalls()
+            }
+        case .walkingOut:
+            callTimer?.invalidate()
+            if !buddy.isTrial, outcome == nil, !isInterrupted { record(.noAnswer) }
+            return
         case .hidden:
             if !buddy.isTrial {
-                scheduler.visitEnded(now: .now, snooze: isSnoozing ? options.later : nil)
+                if isInterrupted {
+                    scheduler.visitInterrupted(now: .now)
+                } else {
+                    scheduler.visitEnded(now: .now, snooze: outcome == .later ? options.later : nil)
+                }
             }
         default:
             return
@@ -106,10 +136,74 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             save { try store.save(log) }
             // The goal may have been reached.
             reschedule()
-        case .later:
-            isSnoozing = true
+            record(.yes)
         case .no:
-            break
+            record(.no)
+        case .later:
+            record(.later)
+        }
+    }
+
+    // MARK: - Calls and being away
+
+    /// The first thing that is going on and that the user wants to wait for.
+    private var hold: Hold? {
+        Hold.allCases.first { model.settings.waits(for: $0) && Surroundings.isActive($0) }
+    }
+
+    /// Sends the character away when a call starts. One that was asked for
+    /// during a call stays.
+    private func watchForCalls() {
+        func calls() -> Set<Hold> {
+            Set(
+                Hold.allCases.filter {
+                    $0.endsVisit && model.settings.waits(for: $0) && Surroundings.isActive($0)
+                }
+            )
+        }
+        let before = calls()
+        callTimer?.invalidate()
+        let timer = Timer(timeInterval: min(1, options.holdCheck), repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, !calls().isSubset(of: before) else { return }
+                // Set first, because leaving reports the new phase at once.
+                self.isInterrupted = self.outcome == nil
+                if !self.buddy.leaveEarly() { self.isInterrupted = false }
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        callTimer = timer
+    }
+
+    // MARK: - History
+
+    private func loadHistory() -> History {
+        do {
+            return try historyFile.load()
+        } catch {
+            logger.error("Could not read the history: \(error)")
+            return History()
+        }
+    }
+
+    private func record(_ outcome: Visit.Outcome) {
+        self.outcome = outcome
+        let reminder = buddy.model.scene.reminder
+        let visit = Visit(
+            reminder: reminder.id,
+            name: reminder.displayName,
+            date: .now,
+            outcome: outcome,
+            goal: reminder.dailyGoal
+        )
+        model.history.visits.append(visit)
+        save { try historyFile.add(visit) }
+    }
+
+    private func deleteHistory(_ id: UUID?) {
+        save {
+            try historyFile.delete(id)
+            model.history.visits.removeAll { id == nil || $0.reminder == id }
         }
     }
 
@@ -123,7 +217,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 id: reminder.id,
                 schedule: reminder.schedule,
                 interval: options.intervalOverride,
-                restsUntil: reminder.restsUntil(count: count(reminder), now: now, calendar: calendar)
+                restsUntil: reminder.restsUntil(count: count(reminder), now: now, calendar: calendar),
+                quiet: reminder.ignoresQuietHours ? nil : model.settings.quietHours.active
             )
         }
         scheduler.update(items, now: now)
@@ -136,6 +231,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         timer?.invalidate()
         timer = nil
         guard !buddy.isVisiting, let date = scheduler.wakeDate else { return }
+        startTimer(at: date)
+    }
+
+    private func startTimer(at date: Date) {
         let timer = Timer(fire: date, interval: 0, repeats: false) { [weak self] _ in
             MainActor.assumeIsolated { self?.timerFired() }
         }
@@ -145,10 +244,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func timerFired() {
-        if let id = scheduler.due(now: .now) {
+        let wasPaused = scheduler.isPaused
+        let id = scheduler.due(now: .now)
+        // The pause may just have run out.
+        if wasPaused != scheduler.isPaused { savePause() }
+        guard let id else { return refresh() }
+        if gate.opens(isHeld: hold != nil, now: .now) {
             remindNow(id)
         } else {
-            refresh()
+            startTimer(at: .now + options.holdCheck)
         }
     }
 
@@ -165,8 +269,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private var status: ReminderStatus {
-        if scheduler.isPaused { return .paused }
+        if let pause = scheduler.pause { return .paused(until: pause.until) }
         if buddy.isVisiting { return .visiting }
+        if model.reminders.allSatisfy({ !$0.isEnabled }) { return .nothingOn }
+        if let quiet = model.settings.quietHours.active, quiet.contains(.now, calendar: calendar) {
+            return .quiet(until: quiet.end(after: .now, calendar: calendar))
+        }
+        if let hold { return .waiting(hold) }
         guard let next = scheduler.next, let reminder = model.reminders[next.id] else { return .nothingOn }
         return .next(name: reminder.displayName, date: next.date)
     }
@@ -188,9 +297,24 @@ extension AppDelegate: StatusItemActions {
         if let reminder = model.reminders[id] { summon(for: reminder, isTrial: false) }
     }
 
-    func togglePause() {
-        if scheduler.isPaused { scheduler.resume(now: .now) } else { scheduler.pause() }
+    func pause(_ choice: PauseChoice) {
+        scheduler.pause(choice.pause(now: .now, calendar: calendar))
+        savePause()
         refresh()
+    }
+
+    func resume() {
+        scheduler.resume(now: .now)
+        savePause()
+        refresh()
+    }
+
+    private func savePause() {
+        save { try store.save(scheduler.pause) }
+    }
+
+    func openHistory() {
+        settingsWindow.show("History")
     }
 
     func setInterval(_ id: UUID, minutes: Int) {

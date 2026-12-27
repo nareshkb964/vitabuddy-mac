@@ -5,6 +5,8 @@ import XCTest
 final class VisitE2ETests: XCTestCase {
     private var process: Process?
     private var logURL: URL!
+    private lazy var historyURL = FileManager.default.temporaryDirectory
+        .appending(path: "\(suite).history.jsonl")
     /// One store per test, because the tests run in parallel.
     private let suite = "VitaBuddyE2E.\(UUID().uuidString)"
 
@@ -15,6 +17,7 @@ final class VisitE2ETests: XCTestCase {
     override func tearDown() {
         quit()
         try? FileManager.default.removeItem(at: logURL)
+        try? FileManager.default.removeItem(at: historyURL)
         UserDefaults.standard.removePersistentDomain(forName: suite)
     }
 
@@ -47,14 +50,16 @@ final class VisitE2ETests: XCTestCase {
         waitFor("phase walkingIn", "phase reacting(VitaBuddyCore.Mood.happy)", "phase hidden")
         XCTAssertTrue(
             lines.contains {
-                $0.hasSuffix("|Remind Me Now|Pause Reminders|Water (0 of 8)|Settings…|Quit VitaBuddy")
+                $0.hasSuffix(
+                    "|Remind Me Now|Pause Reminders|Water (0 of 8)|History…|Settings…|Quit VitaBuddy"
+                )
             },
             "\(lines)"
         )
     }
 
     func testPauseFromTheMenuStopsReminders() throws {
-        try launch(["--interval", "1", "--e2e-menu", "Pause Reminders"])
+        try launch(["--interval", "1", "--e2e-menu", "Pause Reminders>Until I Resume"])
         waitFor("launched")
         Thread.sleep(forTimeInterval: 3)
         XCTAssertFalse(lines.contains { $0.hasPrefix("phase") }, "\(lines)")
@@ -118,7 +123,100 @@ final class VisitE2ETests: XCTestCase {
         XCTAssertTrue(lines.contains { $0.contains("|Tea (2 of 2)|") }, "\(lines)")
     }
 
+    func testPauseIsRememberedAndEndsWithResume() throws {
+        try launch(["--e2e-menu", "Pause Reminders>Until Tomorrow"])
+        waitFor("launched")
+        Thread.sleep(forTimeInterval: 0.5)
+
+        quit()
+        try launch(["--interval", "0.5", "--e2e-steps", "wait:2;menu:Resume Reminders"])
+        waitFor(
+            "menu Paused until tomorrow|Remind Me Now|Resume Reminders|Water (0 of 8)|History…|Settings…|Quit VitaBuddy"
+        )
+        XCTAssertFalse(lines.contains { $0.hasPrefix("phase") }, "\(lines)")
+        waitFor("phase walkingIn")
+    }
+
+    // MARK: - Bad moments
+
+    func testReminderWaitsForTheEndOfACall() throws {
+        try launch([
+            "--interval", "1",
+            "--e2e-steps", "around:camera;wait:2.5;menu:History…;around:none",
+        ])
+        waitFor("steps done")
+        XCTAssertTrue(lines.contains { $0.hasPrefix("menu Waiting: camera in use|") }, "\(lines)")
+        let before = lines.prefix { !$0.hasPrefix("menu") }
+        XCTAssertFalse(before.contains { $0.hasPrefix("phase") }, "\(lines)")
+        waitFor("phase walkingIn", "phase asking")
+    }
+
+    func testCallSendsTheBuddyAwayUntilItIsOver() throws {
+        try launch(["--e2e-steps", "menu:Remind Me Now;wait:1.5;around:microphone;wait:3;around:none"])
+        waitFor("phase asking", "phase walkingOut(VitaBuddyCore.Mood.neutral)", "phase hidden", "steps done")
+        XCTAssertEqual(lines.filter { $0 == "phase walkingIn" }.count, 1, "\(lines)")
+        waitFor("phase hidden", "phase walkingIn", "phase asking")
+        XCTAssertEqual(outcomes, [])
+    }
+
+    func testRemindMeNowWorksDuringACall() throws {
+        try launch([
+            "--e2e-answer", "yes",
+            "--e2e-steps", "around:microphone;menu:Remind Me Now;wait:3",
+        ])
+        waitFor("phase walkingIn", "clicked yes", "phase reacting(VitaBuddyCore.Mood.happy)", "phase hidden")
+    }
+
+    func testQuietHoursStopAllButImportantReminders() throws {
+        // The same start and end means the whole day.
+        try launch([
+            "--interval", "7", "--reminders", sample,
+            "--e2e-steps",
+            "menu:Settings…;press:ignores-quiet-hours;tab:Quiet Time;press:quiet-hours;"
+                + "slide:quiet-start-slider=0;slide:quiet-end-slider=0;wait:0.5;menu:Settings…",
+        ])
+        waitFor("pressed quiet-hours", "steps done", "reminder Water", "phase asking")
+        XCTAssertTrue(lines.contains { $0.hasPrefix("menu Quiet hours|") }, "\(lines)")
+        assertNothingMissing()
+        XCTAssertFalse(lines.contains("reminder Stretch"), "\(lines)")
+    }
+
+    // MARK: - History
+
+    func testEveryAnswerIsKeptShownAndDeleted() throws {
+        try launch(["--e2e-menu", "Remind Me Now", "--e2e-answer", "yes"])
+        waitFor("clicked yes", "phase hidden")
+        quit()
+        try launch(["--e2e-menu", "Remind Me Now", "--answer-timeout", "0.5"])
+        waitFor("phase asking", "phase hidden")
+        XCTAssertEqual(outcomes, ["yes", "noAnswer"])
+
+        quit()
+        try launch([
+            "--e2e-steps",
+            "menu:History…;row:2;find:Yes: 1 of 2;find:Yes Rate: 50%;press:history-earlier;find:Yes: 0 of 0;"
+                + "press:history-later;click:Month;find:Yes: 1 of 2;press:delete-history;press:confirm-delete-history;wait:0.5;find:Yes: 0 of 0;"
+                + "menu:History…",
+        ])
+        waitFor("found Yes: 1 of 2", "found Yes: 0 of 0", "pressed confirm-delete-history", "steps done")
+        assertNothingMissing()
+        XCTAssertEqual(outcomes, [])
+        // Today's goal keeps its count.
+        XCTAssertTrue(lines.last { $0.hasPrefix("menu") }?.contains("Water (1 of 8)") == true, "\(lines)")
+    }
+
     // MARK: - Settings window
+
+    func testWindowStaysTheSameOnEveryTab() throws {
+        try launch([
+            "--e2e-steps",
+            "menu:Settings…;tab:Character;tab:Quiet Time;tab:History;tab:General;tab:Reminders;wait:0.5",
+        ])
+        waitFor("opened General", "opened Reminders", "steps done")
+        let frames = lines.filter { $0.hasPrefix("window ") }
+        XCTAssertEqual(frames.count, 5, "\(lines)")
+        XCTAssertEqual(Set(frames).count, 1, "\(frames)")
+    }
 
     func testAddedReminderIsEditedAndRemembered() throws {
         try launch([
@@ -132,7 +230,7 @@ final class VisitE2ETests: XCTestCase {
         quit()
         try launch(["--e2e-menu", "Yoga>Remind Me Every>25 minutes"])
         waitFor(
-            "menu Yoga in 25 minutes|Remind Me Now|Pause Reminders|Water (0 of 8)|Yoga (0 of 4)|Settings…"
+            "menu Yoga in 25 minutes|Remind Me Now|Pause Reminders|Water (0 of 8)|Yoga (0 of 4)|History…|Settings…"
                 + "|Quit VitaBuddy"
         )
         assertNothingMissing()
@@ -199,7 +297,9 @@ final class VisitE2ETests: XCTestCase {
         ])
         waitFor("steps done")
         XCTAssertTrue(
-            lines.contains("menu No reminders are on|Remind Me Now|Pause Reminders|Settings…|Quit VitaBuddy"),
+            lines.contains(
+                "menu No reminders are on|Remind Me Now|Pause Reminders|History…|Settings…|Quit VitaBuddy"
+            ),
             "\(lines)"
         )
         Thread.sleep(forTimeInterval: 2)
@@ -221,10 +321,20 @@ final class VisitE2ETests: XCTestCase {
         XCTAssertFalse(lines.contains { $0.hasPrefix("missing") }, "\(lines)", line: line)
     }
 
+    /// The answers in the history file, oldest first.
+    private var outcomes: [String] {
+        ((try? String(contentsOf: historyURL, encoding: .utf8)) ?? "").split(separator: "\n").map { line in
+            let visit = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any]
+            return visit?["outcome"] as? String ?? "unreadable"
+        }
+    }
+
     private func quit() {
         process?.terminate()
         process?.waitUntilExit()
         process = nil
+        // The next launch must not be judged by this one's log.
+        try? FileManager.default.removeItem(at: logURL)
     }
 
     private let sample = URL(filePath: #filePath)
@@ -244,6 +354,7 @@ final class VisitE2ETests: XCTestCase {
         process.arguments =
             [
                 "--e2e-log", logURL.path, "--defaults-suite", suite,
+                "--history", historyURL.path, "--hold-grace", "0.5",
                 "--walk", "0.6", "--reaction", "0.4", "--gap", "0.2",
             ] + arguments
         try process.run()

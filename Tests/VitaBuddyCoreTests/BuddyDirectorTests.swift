@@ -97,4 +97,24 @@ final class BuddyDirectorTests: XCTestCase {
         XCTAssertEqual(director.walkProgress, 0.75)
         XCTAssertEqual(director.phase, .walkingOut(.happy))
     }
+
+    func testLeavingEarlyTurnsAroundOnTheSpot() {
+        var director = BuddyDirector(timing: .init(walk: 4))
+        XCTAssertFalse(director.leave())
+        director.summon()
+        director.advance(by: 1)
+        XCTAssertTrue(director.leave())
+        XCTAssertEqual(director.phase, .walkingOut(.neutral))
+        XCTAssertEqual(director.walkProgress, 0.25, accuracy: 0.001)
+        XCTAssertFalse(director.leave())
+    }
+
+    func testAnsweredVisitFinishesItsReaction() {
+        var director = BuddyDirector(timing: .init(walk: 1))
+        director.summon()
+        director.advance(by: 1)
+        director.answer(.yes)
+        XCTAssertFalse(director.leave())
+        XCTAssertEqual(director.phase, .reacting(.happy))
+    }
 }

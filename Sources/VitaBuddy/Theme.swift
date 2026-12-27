@@ -61,6 +61,11 @@ enum Theme {
     static let list = Color(nsColor: .controlBackgroundColor)
     static let listBorder = Color(nsColor: .separatorColor)
 
+    /// The history chart: what counts in colour, the rest in grey.
+    static let chartYes = Color(nsColor: .systemBlue)
+    static let chartOther = Color(nsColor: .systemGray).opacity(0.5)
+    static let chartGoal = Color(nsColor: .secondaryLabelColor)
+
     static let primaryButton = Color(nsColor: .systemBlue)
     static let primaryButtonText = Color.white
     static let secondaryButton = Color(nsColor: .labelColor).opacity(0.1)

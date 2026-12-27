@@ -91,3 +91,22 @@ I need this kind of input with sliders to adjust time
 ```text
 user can select the speed of the character like quick, natural, relaxed
 ```
+
+## 10. 2026-12-27: P2 plan
+
+```text
+Lets plan p2(p1 is merged) in p2 I want to have history here user can see the data reminder wise and  don't interrupt  like quite hours , calls when camera, mic is in use  and one option to pause all the reminder at once and  the palna what else we can have in this, for history we need a memory
+```
+
+## 11. 2026-12-27: start P2
+
+```text
+Start P2
+Builds storage, pause, don't interrupt, then History; leaves the other ideas for later
+```
+
+## 12. 2026-12-27: one size for every tab
+
+```text
+quiet time, history and generl having the different width and height while switching to these tabs has different size of the app i need same size for every tab
+```
