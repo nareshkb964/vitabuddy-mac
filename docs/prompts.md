@@ -110,3 +110,16 @@ Builds storage, pause, don't interrupt, then History; leaves the other ideas for
 ```text
 quiet time, history and generl having the different width and height while switching to these tabs has different size of the app i need same size for every tab
 ```
+
+## 13. 2026-12-27: P3 plan
+
+```text
+lets plan p3, I want to have calendar reminders also, so what we can have in this plan p3 with possible features and it will require the calendar access to get the events. meeting, reminder before, holiday etc
+```
+
+## 14. 2026-12-27: start P3
+
+```text
+Start P3
+Builds all four parts with a simulated calendar; leaves the later ideas out
+```

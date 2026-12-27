@@ -2,6 +2,17 @@
 
 Newest first. Add an entry when a choice would surprise the next person.
 
+## 2026-12-27: P3
+
+- **EventKit instead of the services of Google and Microsoft.** It covers all of them through the Mac, needs no passwords and stays offline.
+- **The user says what each calendar is for.** macOS marks birthday calendars but not holiday ones, so the app can only guess from the name.
+- **Meetings come during calls, but without their title.** The next meeting matters most when you are in one, and others may see your screen.
+- **Only links to known services get a Join button.** Anyone can send an invitation, so a link must use https and belong to the service's own site.
+- **Calendar visits stay out of the history.** Meeting titles are private, and "yes" means nothing there.
+- **Reminders on holidays rest until midnight,** as after a goal. Important ones still come.
+- **Release builds use a certificate if there is one.** Otherwise macOS would probably forget the calendar permission with each build.
+- **Tests never touch the real calendar.** Any run with its own settings store uses a sample.
+
 ## 2026-12-27: P2
 
 - **Every settings pane has the same size.** Mac settings windows often resize for each pane, but the owner found the jumping distracting.

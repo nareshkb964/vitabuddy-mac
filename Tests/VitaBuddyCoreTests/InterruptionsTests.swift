@@ -35,9 +35,12 @@ final class InterruptionsTests: XCTestCase {
 
     func testEachSwitchControlsItsOwnHold() {
         var settings = AppSettings()
-        XCTAssertTrue(Hold.allCases.allSatisfy(settings.waits))
+        XCTAssertEqual(Hold.allCases.filter(settings.waits), [.camera, .microphone, .locked, .away])
         settings.waitsForMicrophone = false
         XCTAssertEqual(Hold.allCases.filter(settings.waits), [.camera, .locked, .away])
+        settings.calendar.isOn = true
+        XCTAssertTrue(settings.waits(for: .meeting))
+        settings.calendar.waitsDuringMeetings = false
         settings.waitsWhenAway = false
         XCTAssertEqual(Hold.allCases.filter(settings.waits), [.camera])
     }

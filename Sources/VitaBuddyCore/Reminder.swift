@@ -23,6 +23,8 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
     public static let intervalChoices = [15, 30, 45, 60, 90, 120]
     public static let intervalRange = 1...1440
 
+    public static let laterLabel = "Ask me in 10 minutes"
+
     /// Longest texts that fit the menu and the speech bubble.
     public enum Limit {
         public static let name = 30

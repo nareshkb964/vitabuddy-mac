@@ -46,11 +46,21 @@
                 yesLabel: "I really did",
                 noLabel: "Not just now"
             )
+            var alert = CalendarAlert.sample(minutes: 5, now: .now)
+            alert.event.title = "Quarterly planning with the whole design team"
+            alert.event.joinURL = URL(string: "https://zoom.us/j/1")
+            let meeting = BuddyScene(
+                phase: .asking,
+                reminder: alert.reminder(now: .now),
+                laterLabel: alert.laterLabel,
+                character: kind
+            )
             return [
                 BuddyScene(phase: .walkingIn, character: kind),
                 BuddyScene(phase: .walkingIn, character: kind, entry: .top),
                 BuddyScene(phase: .asking, character: kind),
                 BuddyScene(phase: .asking, reminder: long, character: kind),
+                meeting,
                 BuddyScene(phase: .reacting(.happy), character: kind),
                 BuddyScene(phase: .reacting(.sad), character: kind),
                 BuddyScene(phase: .reacting(.neutral), character: kind),

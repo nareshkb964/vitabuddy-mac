@@ -24,9 +24,16 @@ cp Resources/Info.plist "$app/Contents/Info.plist"
 if [ -f Resources/AppIcon.icns ]; then cp Resources/AppIcon.icns "$app/Contents/Resources/"; fi
 cp "$binary" "$app/Contents/MacOS/VitaBuddy"
 
-# Ad-hoc signature: enough to run on this Mac, not to give to other people.
+# macOS ties calendar access to the signature. With a certificate it stays the
+# same; without one ("-") the app has to ask again after every build. Neither is
+# enough to give the app to other people. Debug builds never need access.
+identity=-
+if [ "$config" = release ]; then
+    found="$(security find-identity -v -p codesigning | awk '/Apple Development|Developer ID Application/ { print $2; exit }')"
+    identity="${found:--}"
+fi
 xattr -cr "$app"
-codesign --force --sign - "$app"
+codesign --force --sign "$identity" "$app"
 echo "Built $app"
 
 if $run; then

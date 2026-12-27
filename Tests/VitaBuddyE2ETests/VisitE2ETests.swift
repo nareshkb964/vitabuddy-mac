@@ -7,6 +7,8 @@ final class VisitE2ETests: XCTestCase {
     private var logURL: URL!
     private lazy var historyURL = FileManager.default.temporaryDirectory
         .appending(path: "\(suite).history.jsonl")
+    private lazy var calendarURL = FileManager.default.temporaryDirectory
+        .appending(path: "\(suite).calendar.json")
     /// One store per test, because the tests run in parallel.
     private let suite = "VitaBuddyE2E.\(UUID().uuidString)"
 
@@ -18,6 +20,7 @@ final class VisitE2ETests: XCTestCase {
         quit()
         try? FileManager.default.removeItem(at: logURL)
         try? FileManager.default.removeItem(at: historyURL)
+        try? FileManager.default.removeItem(at: calendarURL)
         UserDefaults.standard.removePersistentDomain(forName: suite)
     }
 
@@ -205,16 +208,120 @@ final class VisitE2ETests: XCTestCase {
         XCTAssertTrue(lines.last { $0.hasPrefix("menu") }?.contains("Water (1 of 8)") == true, "\(lines)")
     }
 
+    // MARK: - Calendar
+
+    /// A calendar the app may already read, with these events.
+    private func calendarFile(_ events: String, access: String = "granted", refuses: Bool = false) throws
+        -> String
+    {
+        let calendars = [("work", "events"), ("days", "holidays"), ("people", "birthdays")]
+            .map { #"{"id": "\#($0)", "title": "\#($0)", "account": "", "suggestedRole": "\#($1)"}"# }
+            .joined(separator: ",")
+        let json = """
+            {"access": "\(access)", "refuses": \(refuses), "calendars": [\(calendars)], "events": [\(events)]}
+            """
+        try Data(json.utf8).write(to: calendarURL)
+        return calendarURL.path
+    }
+
+    func testMeetingIsAnnouncedAndJoined() throws {
+        let calendar = try calendarFile(
+            #"{"calendar": "work", "title": "Review", "startsIn": 307, "link": "https://zoom.us/j/1"}"#,
+            access: "notAsked"
+        )
+        try launch([
+            "--calendar", calendar, "--e2e-answer", "yes",
+            "--e2e-steps",
+            "menu:Settings…;tab:Calendar;press:connect-calendar;wait:0.5;find:first-lead;menu:Settings…",
+        ])
+        waitFor(
+            "found first-lead",
+            "reminder Calendar",
+            "asks Review in 5 minutes",
+            "clicked yes",
+            "opened https://zoom.us/j/1",
+            "phase hidden"
+        )
+        assertNothingMissing()
+        XCTAssertTrue(lines.contains { $0.contains("|Review at ") }, "\(lines)")
+        XCTAssertEqual(outcomes, [], "Meetings stay out of the history")
+
+        // The same meeting does not come twice.
+        quit()
+        try launch(["--calendar", calendar, "--e2e-steps", "wait:8"])
+        waitFor("steps done")
+        XCTAssertFalse(lines.contains { $0.hasPrefix("phase") }, "\(lines)")
+    }
+
+    func testOKToAMeetingIsNotSad() throws {
+        let calendar = try calendarFile(
+            #"{"calendar": "work", "title": "Review", "startsIn": 65, "link": "https://zoom.us/j/1"}"#
+        )
+        try launch(["--calendar", calendar, "--connected", "1", "--e2e-answer", "no"])
+        waitFor(
+            "asks Review in 2 minutes",
+            "clicked no",
+            "phase reacting(VitaBuddyCore.Mood.happy)",
+            "phase hidden"
+        )
+        XCTAssertFalse(lines.contains { $0.hasPrefix("opened") }, "\(lines)")
+    }
+
+    func testMeetingComesDuringACallWithoutItsTitle() throws {
+        let calendar = try calendarFile(#"{"calendar": "work", "title": "Secret", "startsIn": 303}"#)
+        try launch(["--calendar", calendar, "--connected", "1", "--e2e-steps", "around:camera;wait:5"])
+        waitFor("asks Your next meeting in 5 minutes", "phase asking", "steps done")
+        XCTAssertFalse(lines.contains { $0.hasPrefix("asks Secret") }, "\(lines)")
+        XCTAssertFalse(lines.contains("phase hidden"), "\(lines)")
+    }
+
+    func testOtherRemindersWaitDuringAMeeting() throws {
+        let calendar = try calendarFile(
+            #"{"calendar": "work", "title": "Review", "startsIn": -600, "lasts": 604}"#
+        )
+        try launch([
+            "--calendar", calendar, "--connected", "1", "--interval", "0.5", "--e2e-steps",
+            "wait:2;menu:Settings…",
+        ])
+        waitFor("steps done")
+        XCTAssertTrue(lines.contains { $0.hasPrefix("menu Waiting: in a meeting|") }, "\(lines)")
+        XCTAssertFalse(lines.contains { $0.hasPrefix("phase") }, "\(lines)")
+        waitFor("reminder Water", "phase asking")
+    }
+
+    func testHolidayIsToldAndOtherRemindersRest() throws {
+        let calendar = try calendarFile(#"{"calendar": "days", "title": "New Year", "day": 0}"#)
+        try launch([
+            "--calendar", calendar, "--connected", "1", "--interval", "5", "--e2e-answer", "yes",
+            "--e2e-steps",
+            "menu:Settings…;tab:Calendar;slide:day-time-slider=0;press:rest-holidays;wait:6;menu:Settings…",
+        ])
+        waitFor("asks Today is New Year", "phase hidden", "steps done")
+        XCTAssertFalse(lines.contains("reminder Water"), "\(lines)")
+        XCTAssertTrue(lines.last { $0.hasPrefix("menu") }?.contains("Water tomorrow") == true, "\(lines)")
+        assertNothingMissing()
+    }
+
+    func testRefusedAccessIsExplained() throws {
+        let calendar = try calendarFile("", access: "notAsked", refuses: true)
+        try launch([
+            "--calendar", calendar,
+            "--e2e-steps", "menu:Settings…;tab:Calendar;press:connect-calendar;wait:0.5;press:check-calendar",
+        ])
+        waitFor("pressed connect-calendar", "pressed check-calendar", "steps done")
+        assertNothingMissing()
+    }
+
     // MARK: - Settings window
 
     func testWindowStaysTheSameOnEveryTab() throws {
         try launch([
             "--e2e-steps",
-            "menu:Settings…;tab:Character;tab:Quiet Time;tab:History;tab:General;tab:Reminders;wait:0.5",
+            "menu:Settings…;tab:Character;tab:Calendar;tab:Quiet Time;tab:History;tab:General;tab:Reminders;wait:0.5",
         ])
         waitFor("opened General", "opened Reminders", "steps done")
         let frames = lines.filter { $0.hasPrefix("window ") }
-        XCTAssertEqual(frames.count, 5, "\(lines)")
+        XCTAssertEqual(frames.count, 6, "\(lines)")
         XCTAssertEqual(Set(frames).count, 1, "\(frames)")
     }
 

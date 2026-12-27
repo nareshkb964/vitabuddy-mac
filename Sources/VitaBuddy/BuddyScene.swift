@@ -7,6 +7,7 @@ import VitaBuddyCore
 struct BuddyScene: Equatable {
     var phase = Phase.hidden
     var reminder = Reminder.water()
+    var laterLabel = Reminder.laterLabel
     var character = CharacterKind.drip
     var scale = 1.0
     var isAnimated = true
@@ -51,6 +52,7 @@ struct BuddyView: View {
             SpeechBubble(
                 phase: scene.phase,
                 reminder: scene.reminder,
+                laterLabel: scene.laterLabel,
                 onAnswer: onAnswer,
                 onButtonFrames: onButtonFrames
             )

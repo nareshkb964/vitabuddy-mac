@@ -101,6 +101,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var waitsForMicrophone = true
     /// Also covers a locked screen.
     public var waitsWhenAway = true
+    public var calendar = CalendarSettings()
 
     public init() {}
 
@@ -118,5 +119,6 @@ public struct AppSettings: Codable, Equatable, Sendable {
         waitsForCamera = values.lenient(.waitsForCamera) ?? waitsForCamera
         waitsForMicrophone = values.lenient(.waitsForMicrophone) ?? waitsForMicrophone
         waitsWhenAway = values.lenient(.waitsWhenAway) ?? waitsWhenAway
+        calendar = values.lenient(.calendar) ?? calendar
     }
 }

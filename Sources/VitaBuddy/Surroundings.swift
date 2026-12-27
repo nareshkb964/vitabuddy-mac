@@ -24,6 +24,8 @@ enum Surroundings {
         case .microphone: isMicrophoneOn
         case .locked: isLocked
         case .away: idleTime >= awayAfter
+        // `CalendarController` knows.
+        case .meeting: false
         }
     }
 

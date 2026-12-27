@@ -26,6 +26,9 @@ Swift 6, SwiftUI and AppKit, built with Swift Package Manager. There is no Xcode
 | `DayWindow` | A part of the day on certain days, for active and quiet hours |
 | `Interruptions` | Quiet hours, pause, and what to wait for (`Hold`, `HoldGate`) |
 | `History`, `HistoryFile` | Every visit, its numbers and streaks; the file it is kept in |
+| `CalendarEvent`, `MeetingLink` | An event, what a calendar is for, and finding the link to join |
+| `CalendarAlerts` | Calendar settings, and `Agenda`, which hands out alerts when they are due |
+| `CalendarMessage` | What the character says for an alert |
 | `AppSettings` | Character, size, movement and when to stay away |
 | `Store` | Loads and saves everything except the history as JSON in user defaults |
 | `BuddyDirector` | State machine for one visit |
@@ -43,8 +46,10 @@ Swift 6, SwiftUI and AppKit, built with Swift Package Manager. There is no Xcode
 | `BuddyPanel` | Clear floating window that never takes focus |
 | `BuddyScene` | Everything needed to draw one moment, and `BuddyView`, which draws it |
 | `SpeechBubble`, `CharacterView`, `Pose` | Bubble, characters, and their joints and faces |
+| `CalendarSource` | Reads events: `MacCalendar` with EventKit, `SampleCalendar` in tests |
+| `CalendarController` | Keeps the agenda up to date and brings the character for it |
 | `Surroundings` | Asks macOS about the camera, microphone, screen lock and idle time |
-| `SettingsWindowController`, `RemindersSettings`, `ReminderEditor`, `CharacterSettings`, `QuietSettings`, `HistorySettings`, `HistoryChart`, `GeneralSettings` | Settings window |
+| `SettingsWindowController`, `RemindersSettings`, `ReminderEditor`, `CharacterSettings`, `CalendarSettingsView`, `QuietSettings`, `HistorySettings`, `HistoryChart`, `GeneralSettings` | Settings window |
 | `Controls` | Form rows for text, numbers, times and days, and the preview |
 | `Theme` | Every colour |
 | `LaunchOptions`, `TestDriver`, `Snapshots` | Test hooks, active only in debug builds |
@@ -78,6 +83,10 @@ Any change to `AppModel` is saved at once. A change to the reminders also update
 
 ## Good to know
 
+- Calendar alerts have their own timer in `CalendarController`. Both timers leave the character alone while it is visiting, and look again when it is gone.
+- `BuddyController.purpose` says why the character is here. Only `.reminder` counts for goals and history.
+- An alert becomes a `Reminder` just before it is shown, so the minutes are right and the bubble needs no second form.
+- Events are read again when the Calendar app reports a change, after sleep, and every hour.
 - `Hold` means wait, and quiet hours mean skip. Holds live in `HoldGate`; quiet hours are part of working out the next date.
 - The history file only grows at its end, so a crash can damage one line at most. Lines that cannot be read stay in the file.
 - The reminders are saved at launch, so the first Water reminder keeps its identity.

@@ -72,12 +72,14 @@ public struct BuddyDirector: Sendable {
     }
 
     /// Records the answer. Returns false when no question is being asked.
+    ///
+    /// - Parameter isCheerful: no answer is a sad one, as for "OK" to a meeting.
     @discardableResult
-    public mutating func answer(_ answer: Answer) -> Bool {
+    public mutating func answer(_ answer: Answer, isCheerful: Bool = false) -> Bool {
         guard phase == .asking else { return false }
         switch answer {
         case .yes: enter(.reacting(.happy))
-        case .no: enter(.reacting(.sad))
+        case .no: enter(.reacting(isCheerful ? .happy : .sad))
         case .later: enter(.reacting(.neutral))
         }
         return true
