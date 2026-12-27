@@ -1,0 +1,14 @@
+{
+  "access": "notAsked",
+  "calendars": [
+    {"id": "work", "title": "Work", "account": "Google", "suggestedRole": "events"},
+    {"id": "home", "title": "Home", "account": "iCloud", "suggestedRole": "events"},
+    {"id": "days", "title": "Holidays", "account": "Other", "suggestedRole": "holidays"},
+    {"id": "people", "title": "Birthdays", "account": "Other", "suggestedRole": "birthdays"}
+  ],
+  "events": [
+    {"calendar": "work", "title": "Design review", "startsIn": 303, "lasts": 1800, "place": "Room 4", "link": "https://zoom.us/j/123456789"},
+    {"calendar": "work", "title": "Declined lunch", "startsIn": 303, "declined": true},
+    {"calendar": "home", "title": "Dentist", "startsIn": 14400, "lasts": 3600, "place": "Main Street 5"}
+  ]
+}

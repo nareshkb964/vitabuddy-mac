@@ -19,6 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var scheduler = ReminderScheduler(gap: options.gap, calendar: calendar)
     private lazy var gate = HoldGate(grace: options.holdGrace)
     private lazy var buddy = BuddyController(timing: options.timing, walkOverride: options.walk)
+    private lazy var agenda = CalendarController(source: calendarSource, model: model)
     private lazy var statusItem = StatusItemController(actions: self)
     private lazy var settingsWindow = SettingsWindowController(model: model) { [weak self] in
         self?.summon(for: $0, isTrial: true)
@@ -45,6 +46,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.onSettingsChange = { [weak self] in
             guard let self else { return }
             save { try store.save(model.settings) }
+            agenda.settingsChanged()
             // Quiet hours may have changed.
             reschedule()
         }
@@ -64,6 +66,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         observeClock()
         if let pause = store.loadPause() { scheduler.pause(pause) }
         reschedule()
+        agenda.reload()
+    }
+
+    private var calendarSource: CalendarSource {
+        #if DEBUG
+            if let sample = options.sampleCalendar { return SampleCalendar(path: sample.path) }
+        #endif
+        return MacCalendar()
     }
 
     private func observeClock() {
@@ -86,11 +96,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func didWake() {
+        agenda.reload()
         refresh()
     }
 
     @objc private func clockChanged() {
         scheduler.replan(now: .now)
+        agenda.reload()
         refresh()
     }
 

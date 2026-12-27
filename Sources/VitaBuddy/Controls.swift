@@ -255,6 +255,14 @@ struct DayRows: View {
     }
 }
 
+extension View {
+    /// For a form without a preview. Rows as wide as the window would put labels
+    /// far from their switches. The scroll bar stays at the window's edge.
+    func centredRows() -> some View {
+        contentMargins(.horizontal, 190, for: .scrollContent)
+    }
+}
+
 /// The character with its bubble, just as it will look on screen.
 struct PreviewStage: View {
     let scene: BuddyScene

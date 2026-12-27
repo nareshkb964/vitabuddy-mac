@@ -7,6 +7,8 @@ final class VisitE2ETests: XCTestCase {
     private var logURL: URL!
     private lazy var historyURL = FileManager.default.temporaryDirectory
         .appending(path: "\(suite).history.jsonl")
+    private lazy var calendarURL = FileManager.default.temporaryDirectory
+        .appending(path: "\(suite).calendar.json")
     /// One store per test, because the tests run in parallel.
     private let suite = "VitaBuddyE2E.\(UUID().uuidString)"
 
@@ -18,6 +20,7 @@ final class VisitE2ETests: XCTestCase {
         quit()
         try? FileManager.default.removeItem(at: logURL)
         try? FileManager.default.removeItem(at: historyURL)
+        try? FileManager.default.removeItem(at: calendarURL)
         UserDefaults.standard.removePersistentDomain(forName: suite)
     }
 
@@ -205,16 +208,51 @@ final class VisitE2ETests: XCTestCase {
         XCTAssertTrue(lines.last { $0.hasPrefix("menu") }?.contains("Water (1 of 8)") == true, "\(lines)")
     }
 
+    // MARK: - Calendar
+
+    /// A calendar the app may already read, with these events.
+    private func calendarFile(_ events: String, access: String = "granted", refuses: Bool = false) throws
+        -> String
+    {
+        let calendars = [("work", "events"), ("days", "holidays"), ("people", "birthdays")]
+            .map { #"{"id": "\#($0)", "title": "\#($0)", "account": "", "suggestedRole": "\#($1)"}"# }
+            .joined(separator: ",")
+        let json = """
+            {"access": "\(access)", "refuses": \(refuses), "calendars": [\(calendars)], "events": [\(events)]}
+            """
+        try Data(json.utf8).write(to: calendarURL)
+        return calendarURL.path
+    }
+
+    func testConnectingShowsTheCalendars() throws {
+        try launch([
+            "--calendar", try calendarFile("", access: "notAsked"),
+            "--e2e-steps", "menu:Settings…;tab:Calendar;press:connect-calendar;wait:0.5;find:role-work",
+        ])
+        waitFor("pressed connect-calendar", "found role-work", "steps done")
+        assertNothingMissing()
+    }
+
+    func testRefusedAccessIsExplained() throws {
+        let calendar = try calendarFile("", access: "notAsked", refuses: true)
+        try launch([
+            "--calendar", calendar,
+            "--e2e-steps", "menu:Settings…;tab:Calendar;press:connect-calendar;wait:0.5;press:check-calendar",
+        ])
+        waitFor("pressed connect-calendar", "pressed check-calendar", "steps done")
+        assertNothingMissing()
+    }
+
     // MARK: - Settings window
 
     func testWindowStaysTheSameOnEveryTab() throws {
         try launch([
             "--e2e-steps",
-            "menu:Settings…;tab:Character;tab:Quiet Time;tab:History;tab:General;tab:Reminders;wait:0.5",
+            "menu:Settings…;tab:Character;tab:Calendar;tab:Quiet Time;tab:History;tab:General;tab:Reminders;wait:0.5",
         ])
         waitFor("opened General", "opened Reminders", "steps done")
         let frames = lines.filter { $0.hasPrefix("window ") }
-        XCTAssertEqual(frames.count, 5, "\(lines)")
+        XCTAssertEqual(frames.count, 6, "\(lines)")
         XCTAssertEqual(Set(frames).count, 1, "\(frames)")
     }
 

@@ -1,0 +1,85 @@
+import SwiftUI
+import VitaBuddyCore
+
+/// Connecting the calendar, and what to do with its events.
+struct CalendarSettingsView: View {
+    @Bindable var model: AppModel
+
+    private var settings: Binding<CalendarSettings> { $model.settings.calendar }
+
+    var body: some View {
+        if model.calendarAccess == .denied {
+            ContentUnavailableView {
+                Label("No Access to Your Calendar", systemImage: "calendar.badge.exclamationmark")
+            } description: {
+                Text("Allow full access for VitaBuddy under Privacy & Security, Calendars.")
+            } actions: {
+                Button("Open System Settings…") {
+                    let pane = "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars"
+                    if let url = URL(string: pane) { Links.open(url) }
+                }
+                Button("Check Again") { model.onConnectCalendar?() }
+                    .accessibilityIdentifier("check-calendar")
+            }
+        } else if model.calendarAccess == .notAsked || !model.settings.calendar.isOn {
+            ContentUnavailableView {
+                Label("Connect Your Calendar", systemImage: "calendar")
+            } description: {
+                Text(
+                    "Your buddy can tell you about meetings, holidays and birthdays. VitaBuddy only reads your calendars, and nothing leaves this Mac."
+                )
+            } actions: {
+                Button("Connect Calendar") { model.onConnectCalendar?() }
+                    .accessibilityIdentifier("connect-calendar")
+            }
+        } else {
+            form
+        }
+    }
+
+    private var form: some View {
+        Form {
+            calendars
+        }
+        .formStyle(.grouped)
+        .centredRows()
+    }
+
+    private var calendars: some View {
+        Section {
+            ForEach(model.calendars) { calendar in
+                Picker(selection: role(of: calendar)) {
+                    Text("Meetings and Events").tag(CalendarRole.events)
+                    Text("Holidays").tag(CalendarRole.holidays)
+                    Text("Birthdays").tag(CalendarRole.birthdays)
+                    Divider()
+                    Text("Do Not Use").tag(CalendarRole.off)
+                } label: {
+                    Text(calendar.title)
+                    if !calendar.account.isEmpty { Text(calendar.account) }
+                }
+                .accessibilityIdentifier("role-\(calendar.id)")
+            }
+            if model.calendars.isEmpty { Text("No calendars found").foregroundStyle(.secondary) }
+        } header: {
+            Text("Calendars")
+        } footer: {
+            HStack {
+                Text("To add Google or Outlook, open System Settings, Internet Accounts.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button("Disconnect") { model.settings.calendar.isOn = false }
+                    .accessibilityIdentifier("disconnect-calendar")
+            }
+        }
+    }
+
+    private func role(of calendar: CalendarInfo) -> Binding<CalendarRole> {
+        Binding {
+            model.settings.calendar.role(of: calendar)
+        } set: {
+            model.settings.calendar.roles[calendar.id] = $0
+        }
+    }
+}

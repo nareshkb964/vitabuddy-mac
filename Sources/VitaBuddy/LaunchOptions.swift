@@ -18,6 +18,14 @@ struct LaunchOptions {
     var defaults = UserDefaults.standard
     var historyURL = URL.applicationSupportDirectory.appending(path: "VitaBuddy/history.jsonl")
 
+    #if DEBUG
+        /// Nil means the calendars of this Mac.
+        var sampleCalendar: SampleSource?
+        struct SampleSource {
+            var path: String?
+        }
+    #endif
+
     static func current() -> LaunchOptions {
         var options = LaunchOptions()
         #if DEBUG
@@ -41,6 +49,15 @@ struct LaunchOptions {
                 options.historyURL = .temporaryDirectory.appending(path: "\(suite).history.jsonl")
             }
             if let history = value(for: "--history") { options.historyURL = URL(filePath: history) }
+            // Tests must never ask for the calendars of this Mac.
+            let calendar = value(for: "--calendar")
+            if suite != nil || calendar != nil { options.sampleCalendar = SampleSource(path: calendar) }
+            if value(for: "--connected") != nil, suite != nil {
+                let store = Store(defaults: options.defaults)
+                var settings = store.loadSettings()
+                settings.calendar.isOn = true
+                do { try store.save(settings) } catch { fatalError("Cannot connect the calendar: \(error)") }
+            }
             if let file {
                 do {
                     let data = try Data(contentsOf: URL(filePath: file))

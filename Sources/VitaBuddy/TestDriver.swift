@@ -35,6 +35,7 @@
                 next?(phase)
                 self?.phaseChanged(to: phase)
             }
+            Links.simulated = { [weak self] in self?.write("opened \($0)") }
             write("launched")
             if let title = LaunchOptions.value(for: "--e2e-menu") {
                 DispatchQueue.main.async { self.pickMenuItem(title) }

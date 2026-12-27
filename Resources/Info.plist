@@ -22,6 +22,8 @@
     <string>14.0</string>
     <key>LSUIElement</key>
     <true/>
+    <key>NSCalendarsFullAccessUsageDescription</key>
+    <string>VitaBuddy reads your events to remind you of meetings, holidays and birthdays. It never changes them, and nothing leaves this Mac.</string>
     <key>NSHighResolutionCapable</key>
     <true/>
 </dict>

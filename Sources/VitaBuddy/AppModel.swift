@@ -15,6 +15,11 @@ final class AppModel {
     }
     /// Only `AppDelegate` changes this, together with the file.
     var history: History
+    /// `CalendarController` keeps these two up to date.
+    var calendarAccess = CalendarAccess.notAsked
+    var calendars: [CalendarInfo] = []
+    /// Asks for access if needed, and turns the calendar on.
+    @ObservationIgnored var onConnectCalendar: (() -> Void)?
     @ObservationIgnored var onRemindersChange: (() -> Void)?
     @ObservationIgnored var onSettingsChange: (() -> Void)?
     /// Deletes one reminder's history, or all of it.
