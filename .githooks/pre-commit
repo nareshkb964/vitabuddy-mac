@@ -1,0 +1,13 @@
+#!/bin/bash
+# Formatting and unit tests. Fast enough for every commit.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+# The very first commit has to go on main; everything after it needs a branch.
+if [ "$(git symbolic-ref --short -q HEAD)" = "main" ] && git rev-parse -q --verify HEAD >/dev/null; then
+    echo "pre-commit: create a branch first, main only changes through pull requests." >&2
+    exit 1
+fi
+
+scripts/lint.sh
+scripts/test.sh unit

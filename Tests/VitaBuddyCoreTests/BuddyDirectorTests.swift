@@ -1,0 +1,80 @@
+import XCTest
+
+@testable import VitaBuddyCore
+
+final class BuddyDirectorTests: XCTestCase {
+    private var director = BuddyDirector(timing: .init(walk: 2, reaction: 1, answerTimeout: 10))
+
+    private func walkToQuestion() {
+        director.summon()
+        director.advance(by: 2)
+    }
+
+    func testStartsHiddenAndStaysHiddenOverTime() {
+        director.advance(by: 100)
+        XCTAssertEqual(director.phase, .hidden)
+    }
+
+    func testYesMakesBuddyHappyThenItLeaves() {
+        walkToQuestion()
+        XCTAssertEqual(director.phase, .asking)
+        XCTAssertTrue(director.answer(.yes))
+        XCTAssertEqual(director.phase, .reacting(.happy))
+        director.advance(by: 1)
+        XCTAssertEqual(director.phase, .walkingOut(.happy))
+        director.advance(by: 2)
+        XCTAssertEqual(director.phase, .hidden)
+    }
+
+    func testNoMakesBuddySadThenItLeaves() {
+        walkToQuestion()
+        XCTAssertTrue(director.answer(.no))
+        XCTAssertEqual(director.phase, .reacting(.sad))
+        director.advance(by: 1)
+        XCTAssertEqual(director.phase, .walkingOut(.sad))
+    }
+
+    func testLeavesWithoutReactingWhenNobodyAnswers() {
+        walkToQuestion()
+        director.advance(by: 9.9)
+        XCTAssertEqual(director.phase, .asking)
+        director.advance(by: 0.1)
+        XCTAssertEqual(director.phase, .walkingOut(.neutral))
+    }
+
+    func testSecondSummonDuringVisitIsIgnored() {
+        walkToQuestion()
+        XCTAssertFalse(director.summon())
+        XCTAssertEqual(director.phase, .asking)
+    }
+
+    func testAnswerOnlyCountsWhileAsking() {
+        XCTAssertFalse(director.answer(.yes))
+        director.summon()
+        XCTAssertFalse(director.answer(.yes))
+        director.advance(by: 2)
+        XCTAssertTrue(director.answer(.no))
+        XCTAssertFalse(director.answer(.yes))
+        XCTAssertEqual(director.phase, .reacting(.sad))
+    }
+
+    func testLongGapDoesNotSkipTheQuestion() {
+        director.summon()
+        director.advance(by: 3600)
+        XCTAssertEqual(director.phase, .asking)
+    }
+
+    func testWalkProgressGoesInAndBackOut() {
+        XCTAssertEqual(director.walkProgress, 0)
+        director.summon()
+        director.advance(by: 1)
+        XCTAssertEqual(director.walkProgress, 0.5)
+        director.advance(by: 1)
+        XCTAssertEqual(director.walkProgress, 1)
+        director.answer(.yes)
+        director.advance(by: 1)
+        XCTAssertEqual(director.walkProgress, 1)
+        director.advance(by: 1.5)
+        XCTAssertEqual(director.walkProgress, 0.25)
+    }
+}
