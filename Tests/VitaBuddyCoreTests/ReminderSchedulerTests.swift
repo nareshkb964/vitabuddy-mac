@@ -4,12 +4,16 @@ import XCTest
 
 final class ReminderSchedulerTests: XCTestCase {
     private let start = Date(timeIntervalSince1970: 1_000_000)
-    private let water = ReminderScheduler.Item(id: UUID(), interval: 60)
-    private let stretch = ReminderScheduler.Item(id: UUID(), interval: 100)
+    private let water = ReminderScheduler.Item(id: UUID(), schedule: Schedule(), interval: 60)
+    private let stretch = ReminderScheduler.Item(id: UUID(), schedule: Schedule(), interval: 100)
     private var scheduler = ReminderScheduler(gap: 5)
 
     override func setUp() {
         scheduler.update([water, stretch], now: start)
+    }
+
+    private func item(_ id: UUID, _ interval: TimeInterval) -> ReminderScheduler.Item {
+        .init(id: id, schedule: Schedule(), interval: interval)
     }
 
     private func after(_ seconds: TimeInterval) -> Date { start.addingTimeInterval(seconds) }
@@ -54,7 +58,7 @@ final class ReminderSchedulerTests: XCTestCase {
     }
 
     func testTiesFollowListOrder() {
-        let twin = ReminderScheduler.Item(id: UUID(), interval: 60)
+        let twin = item(UUID(), 60)
         scheduler = ReminderScheduler()
         scheduler.update([twin, water], now: start)
         XCTAssertEqual(scheduler.due(now: after(60)), twin.id)
@@ -78,7 +82,7 @@ final class ReminderSchedulerTests: XCTestCase {
         scheduler.pause()
         scheduler.visitStarted(water.id)
         scheduler.visitEnded(now: after(10))
-        scheduler.update([water, .init(id: stretch.id, interval: 20)], now: after(11))
+        scheduler.update([water, item(stretch.id, 20)], now: after(11))
         XCTAssertNil(scheduler.wakeDate)
     }
 
@@ -94,9 +98,9 @@ final class ReminderSchedulerTests: XCTestCase {
     // MARK: - Editing
 
     func testNewIntervalRestartsOnlyThatReminder() {
-        scheduler.update([.init(id: water.id, interval: 300), stretch], now: after(30))
+        scheduler.update([item(water.id, 300), stretch], now: after(30))
         XCTAssertEqual(scheduler.next, .init(id: stretch.id, date: after(100)))
-        scheduler.update([.init(id: water.id, interval: 300)], now: after(40))
+        scheduler.update([item(water.id, 300)], now: after(40))
         XCTAssertEqual(scheduler.next, .init(id: water.id, date: after(330)))
     }
 
@@ -116,9 +120,65 @@ final class ReminderSchedulerTests: XCTestCase {
 
     func testNewIntervalDuringItsVisitCountsFromTheEnd() {
         scheduler.visitStarted(water.id)
-        scheduler.update([.init(id: water.id, interval: 30)], now: after(5))
+        scheduler.update([item(water.id, 30)], now: after(5))
         XCTAssertNil(scheduler.next)
         scheduler.visitEnded(now: after(10))
         XCTAssertEqual(scheduler.wakeDate, after(40))
+    }
+
+    // MARK: - Later
+
+    func testLaterComesBackSoonerThanTheInterval() {
+        scheduler.update([item(water.id, 3600)], now: start)
+        scheduler.visitStarted(water.id)
+        scheduler.visitEnded(now: after(10), snooze: 600)
+        XCTAssertEqual(scheduler.wakeDate, after(610))
+        XCTAssertEqual(scheduler.due(now: after(610)), water.id)
+        scheduler.visitStarted(water.id)
+        scheduler.visitEnded(now: after(620))
+        XCTAssertEqual(scheduler.wakeDate, after(4220))
+    }
+
+    func testLaterIsForgottenWhilePausedOrTurnedOff() {
+        scheduler.pause()
+        scheduler.visitStarted(water.id)
+        scheduler.visitEnded(now: after(10), snooze: 600)
+        XCTAssertNil(scheduler.next)
+        scheduler.resume(now: after(20))
+        scheduler.update([], now: after(20))
+        scheduler.visitStarted(water.id)
+        scheduler.visitEnded(now: after(30), snooze: 600)
+        XCTAssertNil(scheduler.next)
+    }
+
+    // MARK: - Rest after the goal
+
+    func testRestingReminderComesBackAfterTheRest() {
+        var resting = water
+        resting.restsUntil = after(1000)
+        scheduler.visitStarted(water.id)
+        scheduler.update([resting], now: after(5))
+        scheduler.visitEnded(now: after(10))
+        XCTAssertEqual(scheduler.next, .init(id: water.id, date: after(1060)))
+        // Once the rest is over, dropping it does not restart the countdown.
+        scheduler.update([water], now: after(1030))
+        XCTAssertEqual(scheduler.next, .init(id: water.id, date: after(1060)))
+    }
+
+    // MARK: - Waking up late
+
+    func testStaleReminderMovesToItsNextTime() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
+        let midnight = calendar.startOfDay(for: start)
+        var schedule = Schedule(mode: .times)
+        schedule.times = [600]
+        scheduler = ReminderScheduler(calendar: calendar)
+        scheduler.update([.init(id: water.id, schedule: schedule)], now: midnight)
+        let nextDay = midnight.addingTimeInterval(86_400 + 3600)
+        XCTAssertNil(scheduler.due(now: nextDay))
+        XCTAssertEqual(scheduler.wakeDate, midnight.addingTimeInterval(86_400 + 36_000))
+        // Late on the same day still counts.
+        XCTAssertEqual(scheduler.due(now: midnight.addingTimeInterval(86_400 + 50_000)), water.id)
     }
 }

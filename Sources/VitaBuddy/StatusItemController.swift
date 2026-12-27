@@ -6,6 +6,8 @@ struct MenuState {
     var isPaused: Bool
     var isVisiting: Bool
     var reminders: [Reminder]
+    /// "3 of 8" for each reminder with a goal.
+    var progress: [UUID: String]
     var nextID: UUID?
 }
 
@@ -68,6 +70,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         for reminder in state.reminders {
             let item = NSMenuItem(title: reminder.displayName, action: nil, keyEquivalent: "")
             item.state = reminder.isEnabled ? .on : .off
+            if let progress = state.progress[reminder.id] { item.badge = NSMenuItemBadge(string: progress) }
             item.submenu = submenu(for: reminder, isVisiting: state.isVisiting, actions: actions)
             menu.addItem(item)
         }
@@ -102,15 +105,21 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         now.isEnabled = !isVisiting
         menu.addItem(now)
 
-        let intervals = NSMenu()
-        for minutes in Set(Reminder.intervalChoices + [reminder.intervalMinutes]).sorted() {
-            let choice = ActionItem("\(minutes) Minutes") { actions.setInterval(id, minutes: minutes) }
-            choice.state = minutes == reminder.intervalMinutes ? .on : .off
-            intervals.addItem(choice)
+        // Set times are chosen in the settings window.
+        if reminder.schedule.mode == .interval {
+            let current = reminder.schedule.intervalMinutes
+            let intervals = NSMenu()
+            for minutes in Set(Reminder.intervalChoices + [current]).sorted() {
+                let choice = ActionItem(Schedule.text(minutes: minutes)) {
+                    actions.setInterval(id, minutes: minutes)
+                }
+                choice.state = minutes == current ? .on : .off
+                intervals.addItem(choice)
+            }
+            let every = NSMenuItem(title: "Remind Me Every", action: nil, keyEquivalent: "")
+            every.submenu = intervals
+            menu.addItem(every)
         }
-        let every = NSMenuItem(title: "Remind Me Every", action: nil, keyEquivalent: "")
-        every.submenu = intervals
-        menu.addItem(every)
         return menu
     }
 }

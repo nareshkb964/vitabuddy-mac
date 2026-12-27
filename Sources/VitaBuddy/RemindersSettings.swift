@@ -1,11 +1,13 @@
 import SwiftUI
 import VitaBuddyCore
 
-/// List of reminders on the left, editor on the right. Changes apply at once.
+/// List of reminders on the left, editor in the middle, preview on the right.
+/// Changes apply at once.
 struct RemindersSettings: View {
-    @Bindable var model: RemindersModel
-    let onRemindNow: (UUID) -> Void
+    @Bindable var model: AppModel
+    let onTry: (Reminder) -> Void
     @State private var selection: UUID?
+    @State private var isChoosing = false
     @State private var isConfirmingDelete = false
 
     var body: some View {
@@ -15,11 +17,12 @@ struct RemindersSettings: View {
                 Divider()
                 listButtons
             }
-            .frame(width: 220)
+            .frame(width: 210)
             Divider()
             detail.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .onAppear { selection = selection ?? model.reminders.first?.id }
+        .onChange(of: selection) { _, new in if new != nil { isChoosing = false } }
         .alert("Delete “\(selected?.displayName ?? "")”?", isPresented: $isConfirmingDelete) {
             Button("Delete", role: .destructive) {
                 if let selection { self.selection = model.reminders.delete(selection) }
@@ -31,7 +34,7 @@ struct RemindersSettings: View {
         }
     }
 
-    private var selected: Reminder? { selection.flatMap { model[$0] } }
+    private var selected: Reminder? { selection.flatMap { model.reminders[$0] } }
 
     private var list: some View {
         List(selection: $selection) {
@@ -39,7 +42,7 @@ struct RemindersSettings: View {
                 HStack {
                     VStack(alignment: .leading) {
                         Text(reminder.displayName).lineLimit(1)
-                        Text("Every \(reminder.intervalMinutes) min")
+                        Text(reminder.schedule.summary)
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -49,26 +52,28 @@ struct RemindersSettings: View {
                         .toggleStyle(.switch)
                         .controlSize(.mini)
                 }
-                .padding(.vertical, 2)
+                .padding(.vertical, 3)
             }
             .onMove { model.reminders.move(fromOffsets: $0, toOffset: $1) }
         }
     }
 
     private var listButtons: some View {
-        HStack(spacing: 4) {
-            iconButton("Add Reminder", symbol: "plus", id: "add-reminder") {
-                selection = model.reminders.addNew()
+        HStack(spacing: 2) {
+            Button {
+                selection = nil
+                isChoosing = true
+            } label: {
+                Label("Add", systemImage: "plus").padding(4).contentShape(.rect)
             }
-            iconButton("Delete Reminder", symbol: "minus", id: "delete-reminder") {
-                isConfirmingDelete = true
-            }
-            .disabled(selected == nil)
+            .accessibilityIdentifier("add-reminder")
+            Spacer()
             iconButton("Duplicate Reminder", symbol: "plus.square.on.square", id: "duplicate-reminder") {
                 if let selection { self.selection = model.reminders.duplicate(selection) }
             }
-            .disabled(selected == nil)
-            Spacer()
+            iconButton("Delete Reminder", symbol: "trash", id: "delete-reminder") {
+                isConfirmingDelete = true
+            }
         }
         .buttonStyle(.borderless)
         .padding(6)
@@ -83,35 +88,79 @@ struct RemindersSettings: View {
         Button(action: action) {
             Label(title, systemImage: symbol)
                 .labelStyle(.iconOnly)
-                .frame(width: 24, height: 20)
+                .frame(width: 26, height: 22)
                 .contentShape(.rect)
         }
         .help(title)
         .accessibilityIdentifier(id)
+        .disabled(selected == nil)
     }
 
     @ViewBuilder private var detail: some View {
-        if let selected {
-            ReminderEditor(reminder: binding(for: selected)) { onRemindNow(selected.id) }
+        if let selected, !isChoosing {
+            ReminderEditor(reminder: binding(for: selected), settings: model.settings) { onTry(selected) }
                 // A fresh editor per reminder, so half-typed text never moves to another one.
                 .id(selected.id)
         } else {
-            ContentUnavailableView(
-                model.reminders.isEmpty ? "No Reminders" : "No Reminder Selected",
-                systemImage: "drop",
-                description: Text(
-                    model.reminders.isEmpty ? "Click + to add your first one." : "Choose one from the list."
-                )
-            )
+            TemplateChooser { selection = model.reminders.add($0) }
         }
     }
 
     /// Looks the reminder up by id each time, so it stays safe after a delete or a move.
     private func binding(for reminder: Reminder) -> Binding<Reminder> {
         Binding {
-            model[reminder.id] ?? reminder
+            model.reminders[reminder.id] ?? reminder
         } set: {
-            model[reminder.id] = $0
+            model.reminders[reminder.id] = $0
+        }
+    }
+}
+
+private struct TemplateChooser: View {
+    let onChoose: (ReminderTemplate) -> Void
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Text("What should your buddy remind you about?").font(.title2.bold())
+            Text("Pick one to start with. You can change everything afterwards.").foregroundStyle(.secondary)
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(180), spacing: 12), count: 3), spacing: 12) {
+                ForEach(ReminderTemplate.allCases) { template in
+                    let reminder = template.reminder
+                    Button {
+                        onChoose(template)
+                    } label: {
+                        VStack(spacing: 8) {
+                            Image(systemName: template.symbol).font(.title).foregroundStyle(
+                                Theme.primaryButton
+                            )
+                            Text(template == .blank ? "Something Else" : reminder.name).font(.headline)
+                            Text(template == .blank ? "Start from scratch" : reminder.schedule.summary)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        .frame(width: 180, height: 110)
+                        .background(Theme.stage, in: .rect(cornerRadius: 12))
+                        .contentShape(.rect(cornerRadius: 12))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("template-\(template.rawValue)")
+                }
+            }
+            .padding(.top, 16)
+        }
+        .padding()
+    }
+}
+
+extension ReminderTemplate {
+    fileprivate var symbol: String {
+        switch self {
+        case .water: "drop.fill"
+        case .stretch: "figure.flexibility"
+        case .eyes: "eye"
+        case .walk: "figure.walk"
+        case .posture: "figure.seated.side"
+        case .blank: "square.and.pencil"
         }
     }
 }

@@ -77,4 +77,24 @@ final class BuddyDirectorTests: XCTestCase {
         director.advance(by: 1.5)
         XCTAssertEqual(director.walkProgress, 0.25)
     }
+
+    func testLaterGetsACalmReplyThenLeaves() {
+        walkToQuestion()
+        XCTAssertTrue(director.answer(.later))
+        XCTAssertEqual(director.phase, .reacting(.neutral))
+        director.advance(by: 1)
+        XCTAssertEqual(director.phase, .walkingOut(.neutral))
+    }
+
+    func testWalkingInAndOutCanTakeDifferentTimes() {
+        var timing = BuddyDirector.Timing(walk: 2, reaction: 1, answerTimeout: 10)
+        timing.walkOut = 8
+        director.summon(timing: timing)
+        director.advance(by: 2)
+        director.answer(.yes)
+        director.advance(by: 1)
+        director.advance(by: 2)
+        XCTAssertEqual(director.walkProgress, 0.75)
+        XCTAssertEqual(director.phase, .walkingOut(.happy))
+    }
 }

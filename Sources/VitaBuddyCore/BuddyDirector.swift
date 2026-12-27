@@ -4,17 +4,19 @@ import Foundation
 public enum Answer: String, CaseIterable, Sendable {
     case yes
     case no
+    /// Ask again in a while.
+    case later
 }
 
 public enum Mood: String, Sendable {
-    /// Nobody answered in time.
+    /// Nobody answered in time, or the answer was "Later".
     case neutral
     case happy
     case sad
 }
 
 /// One visit runs through these in order and ends back at `hidden`.
-public enum Phase: Equatable, Sendable {
+public enum Phase: Hashable, Sendable {
     case hidden
     case walkingIn
     case asking
@@ -26,19 +28,21 @@ public enum Phase: Equatable, Sendable {
 /// passes elapsed time to `advance(by:)`, so tests can run a visit instantly.
 public struct BuddyDirector: Sendable {
     public struct Timing: Sendable, Equatable {
-        public var walk: TimeInterval
+        public var walkIn: TimeInterval
+        public var walkOut: TimeInterval
         public var reaction: TimeInterval
         /// How long to wait for an answer before leaving.
         public var answerTimeout: TimeInterval
 
         public init(walk: TimeInterval = 3.5, reaction: TimeInterval = 2, answerTimeout: TimeInterval = 120) {
-            self.walk = walk
+            walkIn = walk
+            walkOut = walk
             self.reaction = reaction
             self.answerTimeout = answerTimeout
         }
     }
 
-    public let timing: Timing
+    public private(set) var timing: Timing
     public private(set) var phase: Phase = .hidden
     private var elapsed: TimeInterval = 0
 
@@ -50,16 +54,19 @@ public struct BuddyDirector: Sendable {
     public var walkProgress: Double {
         switch phase {
         case .hidden: 0
-        case .walkingIn: walkFraction
+        case .walkingIn: fraction(of: timing.walkIn)
         case .asking, .reacting: 1
-        case .walkingOut: 1 - walkFraction
+        case .walkingOut: 1 - fraction(of: timing.walkOut)
         }
     }
 
     /// Starts a visit. Returns false when one is already under way.
+    ///
+    /// - Parameter timing: how long this visit's parts take. Nil keeps the last one.
     @discardableResult
-    public mutating func summon() -> Bool {
+    public mutating func summon(timing: Timing? = nil) -> Bool {
         guard phase == .hidden else { return false }
+        self.timing = timing ?? self.timing
         enter(.walkingIn)
         return true
     }
@@ -68,7 +75,11 @@ public struct BuddyDirector: Sendable {
     @discardableResult
     public mutating func answer(_ answer: Answer) -> Bool {
         guard phase == .asking else { return false }
-        enter(.reacting(answer == .yes ? .happy : .sad))
+        switch answer {
+        case .yes: enter(.reacting(.happy))
+        case .no: enter(.reacting(.sad))
+        case .later: enter(.reacting(.neutral))
+        }
         return true
     }
 
@@ -79,16 +90,16 @@ public struct BuddyDirector: Sendable {
         elapsed += delta
         switch phase {
         case .hidden: break
-        case .walkingIn where elapsed >= timing.walk: enter(.asking)
+        case .walkingIn where elapsed >= timing.walkIn: enter(.asking)
         case .asking where elapsed >= timing.answerTimeout: enter(.walkingOut(.neutral))
         case .reacting(let mood) where elapsed >= timing.reaction: enter(.walkingOut(mood))
-        case .walkingOut where elapsed >= timing.walk: enter(.hidden)
+        case .walkingOut where elapsed >= timing.walkOut: enter(.hidden)
         default: break
         }
     }
 
-    private var walkFraction: Double {
-        timing.walk > 0 ? min(elapsed / timing.walk, 1) : 1
+    private func fraction(of duration: TimeInterval) -> Double {
+        duration > 0 ? min(elapsed / duration, 1) : 1
     }
 
     private mutating func enter(_ next: Phase) {

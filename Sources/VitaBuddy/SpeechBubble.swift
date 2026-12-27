@@ -11,7 +11,7 @@ struct SpeechBubble: View {
         switch phase {
         case .asking:
             bubble {
-                VStack(spacing: 10) {
+                VStack(spacing: 8) {
                     VStack(spacing: 2) {
                         text(reminder.displayQuestion, font: .headline, color: Theme.title)
                         if !reminder.detail.isEmpty {
@@ -21,7 +21,11 @@ struct SpeechBubble: View {
                     HStack(spacing: 8) {
                         ForEach(reminder.answers, id: \.self) { answer in
                             button(reminder.label(for: answer), answer)
+                                .buttonStyle(AnswerButtonStyle(isPrimary: answer == .yes))
                         }
+                    }
+                    if reminder.offersLater {
+                        button("Ask me in 10 minutes", .later).buttonStyle(LaterButtonStyle())
                     }
                 }
                 .onPreferenceChange(ButtonFrames.self) { frames in
@@ -61,7 +65,6 @@ struct SpeechBubble: View {
 
     private func button(_ title: String, _ answer: Answer) -> some View {
         Button(title) { onAnswer(answer) }
-            .buttonStyle(AnswerButtonStyle(isPrimary: answer == .yes))
             .background {
                 GeometryReader { geometry in
                     Color.clear.preference(
@@ -87,6 +90,18 @@ private struct AnswerButtonStyle: ButtonStyle {
             .background(isPrimary ? Theme.primaryButton : Theme.secondaryButton, in: .capsule)
             .contentShape(.capsule)
             .opacity(configuration.isPressed ? 0.7 : 1)
+    }
+}
+
+private struct LaterButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.caption)
+            .foregroundStyle(Theme.link)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 2)
+            .contentShape(.rect)
+            .opacity(configuration.isPressed ? 0.6 : 1)
     }
 }
 

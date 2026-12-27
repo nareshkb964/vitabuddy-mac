@@ -12,14 +12,9 @@ extension [Reminder] {
         }
     }
 
-    /// Adds a reminder with starter texts at the end. Returns its id.
-    public mutating func addNew() -> UUID {
-        let reminder = Reminder(
-            name: "New Reminder",
-            question: "Time for a break!",
-            detail: "Ready to take one now?",
-            yesReply: "Great, enjoy it!"
-        )
+    /// Adds a copy of the template at the end. Returns its id.
+    public mutating func add(_ template: ReminderTemplate) -> UUID {
+        let reminder = template.reminder
         append(reminder)
         return reminder.id
     }

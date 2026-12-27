@@ -7,8 +7,8 @@ final class ReminderListTests: XCTestCase {
     private let stretch = Reminder(name: "Stretch", question: "Stretch?")
     private lazy var list = [water, stretch]
 
-    func testAddNewGoesLastAndIsOn() {
-        let id = list.addNew()
+    func testAddedReminderGoesLastAndIsOn() {
+        let id = list.add(.blank)
         XCTAssertEqual(list.last?.id, id)
         XCTAssertEqual(list.last?.isEnabled, true)
         XCTAssertEqual(list.count, 3)
@@ -29,7 +29,7 @@ final class ReminderListTests: XCTestCase {
     }
 
     func testDeleteReturnsTheNeighbourToSelect() {
-        let id = list.addNew()
+        let id = list.add(.blank)
         XCTAssertEqual(list.delete(water.id), stretch.id)
         XCTAssertEqual(list.delete(id), stretch.id)
         XCTAssertNil(list.delete(stretch.id))

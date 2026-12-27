@@ -10,9 +10,9 @@
     /// - `--e2e-answer yes|no`: clicks that button once the question shows.
     /// - `--e2e-menu <title>`: picks that menu item right after launch. Use `>` for
     ///   submenus, as in `Water>Remind Me Now`.
-    /// - `--snapshots <folder>`: renders every phase as PNG, then quits.
     /// - `--e2e-steps <steps>`: works the settings window. Steps are split by `;`:
-    ///   `menu:<title>`, `press:<id or label>`, `type:<id>=<text>`, `capture:<file>`.
+    ///   `menu:<title>`, `press:<id or label>`, `type:<id>=<text>`, `capture:<file>`,
+    ///   `wait:<seconds>`.
     @MainActor
     final class TestDriver {
         private let buddy: BuddyController
@@ -57,7 +57,8 @@
                 case "press": press(parts[1])
                 case "type":
                     let pair = parts[1].split(separator: "=", maxSplits: 1).map(String.init)
-                    type(pair[1], into: pair[0])
+                    await type(pair[1], into: pair[0])
+                case "wait": try? await Task.sleep(for: .seconds(Double(parts[1]) ?? 1))
                 case "capture": capture(to: parts[1])
                 default: write("missing step \(step)")
                 }
@@ -72,12 +73,14 @@
 
         /// Finds a control by accessibility identifier or label. SwiftUI's own
         /// nodes do not adopt `NSAccessibilityProtocol`, hence the selectors.
-        private func element(_ name: String) -> NSObject? {
+        private func element(_ name: String, supporting action: Selector? = nil) -> NSObject? {
             var pending: [NSObject] = settingsWindow.map { [$0] } ?? []
             while !pending.isEmpty {
                 let object = pending.removeFirst()
                 for key in ["accessibilityIdentifier", "accessibilityLabel"]
-                where object.responds(to: Selector((key))) && object.value(forKey: key) as? String == name {
+                where object.responds(to: Selector((key))) && object.value(forKey: key) as? String == name
+                    && action.map(object.responds) != false
+                {
                     return object
                 }
                 if object.responds(to: Selector(("accessibilityChildren"))) {
@@ -90,21 +93,26 @@
 
         private func press(_ name: String) {
             let press = Selector(("accessibilityPerformPress"))
-            guard let element = element(name) else { return }
-            guard element.responds(to: press) else { return write("missing press for \(name)") }
+            guard let element = element(name, supporting: press) else { return }
             element.perform(press)
             write("pressed \(name)")
         }
 
-        /// Types through the field editor, as the keyboard would, then presses Return.
-        private func type(_ text: String, into name: String) {
+        /// Clicks the box once with the mouse, types through the field editor as
+        /// the keyboard would, and moves on without pressing Return.
+        private func type(_ text: String, into name: String) async {
             guard let field = (element(name) as? NSCell)?.controlView as? NSTextField,
-                field.window?.makeFirstResponder(field) == true,
-                let editor = field.currentEditor() as? NSTextView
+                let window = field.window
             else { return write("missing text field \(name)") }
+            field.scrollToVisible(field.bounds)
+            let middle = CGPoint(x: field.bounds.midX, y: field.bounds.midY)
+            click(field.convert(middle, to: nil), in: window)
+            try? await Task.sleep(for: .milliseconds(200))
+            guard let editor = field.currentEditor() as? NSTextView else {
+                return write("missing focus after one click on \(name)")
+            }
             editor.selectAll(nil)
             editor.insertText(text, replacementRange: editor.selectedRange())
-            editor.insertNewline(nil)
             write("typed \(name)")
         }
 
@@ -127,7 +135,11 @@
         // MARK: - Visits
 
         private func phaseChanged(to phase: Phase) {
-            if phase == .walkingIn { write("reminder \(buddy.model.reminder.displayName)") }
+            if phase == .walkingIn {
+                let scene = buddy.model.scene
+                write("reminder \(scene.reminder.displayName)")
+                write("scene \(scene.character) \(scene.entry)-\(scene.exit) animated=\(scene.isAnimated)")
+            }
             write("phase \(phase)")
             guard phase == .asking else { return }
             // Give SwiftUI a moment to lay the buttons out.
@@ -146,14 +158,18 @@
             guard let frame = buddy.model.buttonFrames[answer] else {
                 return write("missing button \(answer)")
             }
-            let point = CGPoint(x: frame.midX, y: BuddyView.size.height - frame.midY)
+            click(CGPoint(x: frame.midX, y: buddy.panel.frame.height - frame.midY), in: buddy.panel)
+            write("clicked \(answer)")
+        }
+
+        private func click(_ point: CGPoint, in window: NSWindow) {
             for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
                 let event = NSEvent.mouseEvent(
                     with: type,
                     location: point,
                     modifierFlags: [],
                     timestamp: ProcessInfo.processInfo.systemUptime,
-                    windowNumber: buddy.panel.windowNumber,
+                    windowNumber: window.windowNumber,
                     context: nil,
                     eventNumber: 0,
                     clickCount: 1,
@@ -161,13 +177,12 @@
                 )
                 if let event { NSApp.postEvent(event, atStart: false) }
             }
-            write("clicked \(answer)")
         }
 
         private func pickMenuItem(_ path: String) {
             var menu = statusItem.menu
             statusItem.menuNeedsUpdate(menu)
-            write("menu \(menu.items.map(\.title).filter { !$0.isEmpty }.joined(separator: "|"))")
+            write("menu \(Self.describe(menu))")
             for title in path.split(separator: ">") {
                 guard let index = menu.items.firstIndex(where: { $0.title == title }) else {
                     return write("missing menu item \(title)")
@@ -180,50 +195,15 @@
             }
         }
 
-        private func write(_ line: String) {
-            log.write(Data((line + "\n").utf8))
+        /// Titles joined by `|`, with the goal's progress in brackets.
+        private static func describe(_ menu: NSMenu) -> String {
+            menu.items.filter { !$0.isSeparatorItem }
+                .map { item in item.title + (item.badge?.stringValue.map { " (\($0))" } ?? "") }
+                .joined(separator: "|")
         }
 
-        static func renderSnapshotsIfRequested() -> Bool {
-            guard let folder = LaunchOptions.value(for: "--snapshots") else { return false }
-            let phases: [(String, Phase, TimeInterval)] = [
-                ("1-walking-in", .walkingIn, 0.17), ("2-asking", .asking, 0.1),
-                ("3-happy", .reacting(.happy), 0.2), ("4-sad", .reacting(.sad), 0.4),
-                ("5-happy-out", .walkingOut(.happy), 0.17), ("6-sad-out", .walkingOut(.sad), 0.2),
-            ]
-            for (mode, name) in [("day", NSAppearance.Name.aqua), ("night", .darkAqua)] {
-                NSApp.appearance = NSAppearance(named: name)
-                let long = Reminder(
-                    name: "Stretch",
-                    question: "You have been sitting for a while, time to stretch!",
-                    detail: "Stand up, reach for the ceiling and hold it for ten seconds.",
-                    yesLabel: "I did it",
-                    noLabel: "Not now"
-                )
-                let single = Reminder(
-                    name: "Eyes",
-                    question: "Rest your eyes",
-                    responseMode: .single,
-                    yesLabel: "Done"
-                )
-                let row = HStack(spacing: 0) {
-                    ForEach(phases, id: \.0) { _, phase, time in
-                        BuddyView(model: BuddyModel(phase: phase), fixedTime: time) { _ in }
-                    }
-                    ForEach([long, single]) { reminder in
-                        let model = BuddyModel(phase: .asking, reminder: reminder)
-                        BuddyView(model: model, fixedTime: 0.1) { _ in }
-                    }
-                }
-                .background(mode == "day" ? Color(white: 0.9) : Color(white: 0.2))
-                .environment(\.colorScheme, mode == "day" ? .light : .dark)
-                let renderer = ImageRenderer(content: row)
-                renderer.scale = 2
-                guard let image = renderer.cgImage else { continue }
-                let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])
-                try? png?.write(to: URL(filePath: folder).appending(path: "\(mode).png"))
-            }
-            return true
+        private func write(_ line: String) {
+            log.write(Data((line + "\n").utf8))
         }
     }
 #endif
