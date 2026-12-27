@@ -243,6 +243,7 @@ final class VisitE2ETests: XCTestCase {
             "phase hidden"
         )
         assertNothingMissing()
+        XCTAssertTrue(lines.contains { $0.contains("|Review at ") }, "\(lines)")
         XCTAssertEqual(outcomes, [], "Meetings stay out of the history")
 
         // The same meeting does not come twice.
@@ -272,6 +273,20 @@ final class VisitE2ETests: XCTestCase {
         waitFor("asks Your next meeting in 5 minutes", "phase asking", "steps done")
         XCTAssertFalse(lines.contains { $0.hasPrefix("asks Secret") }, "\(lines)")
         XCTAssertFalse(lines.contains("phase hidden"), "\(lines)")
+    }
+
+    func testOtherRemindersWaitDuringAMeeting() throws {
+        let calendar = try calendarFile(
+            #"{"calendar": "work", "title": "Review", "startsIn": -600, "lasts": 604}"#
+        )
+        try launch([
+            "--calendar", calendar, "--connected", "1", "--interval", "0.5", "--e2e-steps",
+            "wait:2;menu:Settings…",
+        ])
+        waitFor("steps done")
+        XCTAssertTrue(lines.contains { $0.hasPrefix("menu Waiting: in a meeting|") }, "\(lines)")
+        XCTAssertFalse(lines.contains { $0.hasPrefix("phase") }, "\(lines)")
+        waitFor("reminder Water", "phase asking")
     }
 
     func testRefusedAccessIsExplained() throws {

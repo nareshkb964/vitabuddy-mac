@@ -72,7 +72,12 @@ struct CalendarSettingsView: View {
     }
 
     private var others: some View {
-        Section("Quiet Hours") {
+        Section("Other Reminders") {
+            Toggle(isOn: settings.waitsDuringMeetings) {
+                Text("Wait during meetings")
+                Text("Even when the camera and microphone are off.")
+            }
+            .accessibilityIdentifier("wait-meeting")
             Toggle("Allow calendar reminders during quiet hours", isOn: settings.allowsInQuietHours)
                 .accessibilityIdentifier("calendar-quiet")
         }

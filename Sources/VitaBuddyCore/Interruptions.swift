@@ -58,16 +58,19 @@ public enum Hold: String, CaseIterable, Sendable {
     case locked
     /// Nobody has touched the keyboard or mouse for a while.
     case away
+    /// The calendar shows a meeting. The camera and microphone may be off.
+    case meeting
 
     /// Whether it also sends away a character that is already here. Not
     /// touching the Mac while the question shows is just a slow answer.
-    public var endsVisit: Bool { self != .away }
+    public var endsVisit: Bool { self != .away && self != .meeting }
 
     public var status: String {
         switch self {
         case .camera: "Waiting: camera in use"
         case .microphone: "Waiting: microphone in use"
         case .locked, .away: "Waiting until you’re back"
+        case .meeting: "Waiting: in a meeting"
         }
     }
 }
@@ -79,6 +82,7 @@ extension AppSettings {
         case .camera: waitsForCamera
         case .microphone: waitsForMicrophone
         case .locked, .away: waitsWhenAway
+        case .meeting: calendar.isOn && calendar.waitsDuringMeetings
         }
     }
 }

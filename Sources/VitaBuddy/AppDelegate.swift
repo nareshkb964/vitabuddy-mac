@@ -190,7 +190,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// The first thing that is going on and that the user wants to wait for.
     private var hold: Hold? {
-        Hold.allCases.first { model.settings.waits(for: $0) && Surroundings.isActive($0) }
+        Hold.allCases.first {
+            model.settings.waits(for: $0) && ($0 == .meeting ? agenda.isInMeeting : Surroundings.isActive($0))
+        }
     }
 
     /// Sends the character away when a call starts. One that was asked for
@@ -336,6 +338,9 @@ extension AppDelegate: StatusItemActions {
     var menuState: MenuState {
         MenuState(
             status: status.text(now: .now),
+            meeting: agenda.nextMeeting.map {
+                "\($0.shortTitle) at \($0.start.formatted(date: .omitted, time: .shortened))"
+            },
             isPaused: scheduler.isPaused,
             isVisiting: buddy.isVisiting,
             reminders: model.reminders,

@@ -137,6 +137,18 @@ final class AgendaTests: XCTestCase {
         settings.remindsOfMeetings = false
         update([meeting()], now: at(4, 9))
         XCTAssertNil(agenda.wakeDate(now: at(4, 9)))
+        // The menu and the waiting still work.
+        XCTAssertEqual(agenda.nextMeeting(now: at(4, 9))?.title, "Review")
+        XCTAssertNil(agenda.nextMeeting(now: at(3, 9)))
+    }
+
+    func testInMeetingOnlyWhileBusy() {
+        var free = meeting("Focus", at(4, 10))
+        free.isBusy = false
+        update([meeting(), free], now: at(4, 9))
+        XCTAssertFalse(agenda.isInMeeting(now: at(4, 10, 5)))
+        XCTAssertTrue(agenda.isInMeeting(now: at(4, 15)))
+        XCTAssertFalse(agenda.isInMeeting(now: at(4, 15, 30)))
     }
 
     // MARK: - Texts

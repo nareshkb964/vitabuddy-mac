@@ -54,6 +54,11 @@ final class CalendarController {
 
     private var isOn: Bool { settings.isOn && source.access == .granted }
 
+    // MARK: - For the rest of the app
+
+    var isInMeeting: Bool { isOn && agenda.isInMeeting(now: .now) }
+    var nextMeeting: CalendarEvent? { isOn ? agenda.nextMeeting(now: .now) : nil }
+
     /// Reads the calendar again. Call at launch, after sleep and when the clock changed.
     func reload() {
         reloadTimer?.invalidate()

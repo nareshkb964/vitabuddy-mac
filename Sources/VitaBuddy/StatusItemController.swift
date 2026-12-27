@@ -3,6 +3,8 @@ import VitaBuddyCore
 
 struct MenuState {
     var status: String
+    /// "Design review at 15:00", if there is one today.
+    var meeting: String?
     var isPaused: Bool
     var isVisiting: Bool
     var reminders: [Reminder]
@@ -57,6 +59,11 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         let status = NSMenuItem(title: state.status, action: nil, keyEquivalent: "")
         status.isEnabled = false
         menu.addItem(status)
+        if let title = state.meeting {
+            let meeting = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            meeting.isEnabled = false
+            menu.addItem(meeting)
+        }
         menu.addItem(.separator())
 
         // While paused nothing is next, so fall back to the first one.

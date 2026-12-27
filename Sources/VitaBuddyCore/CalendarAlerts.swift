@@ -13,6 +13,8 @@ public struct CalendarSettings: Codable, Equatable, Sendable {
     public var hasSecondLead = false
     public var secondLead = 1
     public var allowsInQuietHours = false
+    /// Whether the other reminders wait during a meeting.
+    public var waitsDuringMeetings = true
 
     public init() {}
 
@@ -26,6 +28,7 @@ public struct CalendarSettings: Codable, Equatable, Sendable {
         hasSecondLead = values.lenient(.hasSecondLead) ?? hasSecondLead
         secondLead = values.lenient(.secondLead) ?? secondLead
         allowsInQuietHours = values.lenient(.allowsInQuietHours) ?? allowsInQuietHours
+        waitsDuringMeetings = values.lenient(.waitsDuringMeetings) ?? waitsDuringMeetings
     }
 
     public func role(of calendar: CalendarInfo) -> CalendarRole {
@@ -125,6 +128,17 @@ public struct Agenda: Sendable {
         alert.date = date
         postponed.removeAll { $0.id == alert.id }
         postponed.append(alert)
+    }
+
+    // MARK: - Now
+
+    public func isInMeeting(now: Date) -> Bool {
+        meetings.contains { $0.isBusy && $0.start <= now && now < $0.end }
+    }
+
+    /// The next meeting today.
+    public func nextMeeting(now: Date) -> CalendarEvent? {
+        meetings.first { $0.start > now && calendar.isDate($0.start, inSameDayAs: now) }
     }
 
     // MARK: - Planning
