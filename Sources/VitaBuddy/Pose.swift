@@ -1,30 +1,24 @@
 import Foundation
 import VitaBuddyCore
 
-/// Joint angles and face for one moment. Angles are in degrees.
+/// Which picture is shown at one moment, and how it is moved. Angles are in degrees.
 struct Pose {
     var mood: Mood = .neutral
-    /// -1 looks left, 1 looks right, 0 looks at the user.
+    /// -1 goes left, 1 goes right.
     var facing: Double = 0
-    var legSwing: Double = 0
-    var leftArm: Double = 20
-    var rightArm: Double = -20
+    /// How far the walk is, in radians: two steps are a full circle. Nil stands.
+    var step: Double?
     /// Height above the ground.
     var lift: Double = 0
     var lean: Double = 0
     /// Vertical stretch of the body; below 1 looks deflated.
     var stretch: Double = 1
-    /// 0 to 1 while a tear falls.
-    var tear: Double?
-    /// Carries the character wherever there is no ground.
+    /// Carries the character straight up or down, with no ground to cast a shadow on.
     var hasBalloon = false
-    /// Nothing below to cast a shadow on.
-    var isInAir = false
 
     init(scene: BuddyScene, time: TimeInterval) {
-        // Legs keep up with the walk, so the feet do not slide.
+        // Steps keep up with the walk, so the feet do not slide.
         let travelTime = time * scene.speed.rate
-        isInAir = scene.stop.isInAir
         switch scene.phase {
         case .hidden:
             break
@@ -33,19 +27,21 @@ struct Pose {
                 travel(travelTime, facing: scene.entry == .left ? 1 : -1, edge: scene.entry, stop: scene.stop)
             }
         case .asking:
-            stretch = 1 + sin(time * 2.5) * 0.015
-            rightArm = -140 + sin(time * 7) * 18
-            if isInAir { lift = 5 + sin(time * 2) * 5 }
+            breathe(time)
+            lean = sin(time * 1.6) * 2.5
+            hop(time)
         case .reacting(.happy):
             mood = .happy
-            lift = abs(sin(time * 6)) * 20
-            leftArm = 145 + sin(time * 12) * 12
-            rightArm = -145 - sin(time * 12) * 12
+            let height = abs(sin(time * 6))
+            lift = height * 20
+            // Squashed on the ground, long in the air.
+            stretch = 0.93 + height * 0.1
+            lean = sin(time * 6) * 5
         case .reacting(.sad):
             mood = .sad
             droop(time)
         case .reacting(.neutral):
-            stretch = 1 + sin(time * 2.5) * 0.015
+            breathe(time)
         case .walkingOut(let mood):
             self.mood = mood
             if scene.travels(scene.exit) {
@@ -56,46 +52,51 @@ struct Pose {
     }
 
     private mutating func travel(_ time: TimeInterval, facing: Double, edge: ScreenEdge, stop: StopPosition) {
-        // There is no ground to walk on up there.
-        if stop.isInAir || edge == .top {
-            float(time)
-            if edge == .left || edge == .right {
-                self.facing = facing
-                lean += facing * 6
-            }
+        guard edge == .left || edge == .right else {
+            // Up from the bottom edge it just appears from below.
+            if stop.isInAir || edge == .top { float(time) }
             return
         }
-        switch edge {
-        case .left, .right:
-            let isSad = mood == .sad
-            walk(time, facing: facing, pace: isSad ? 7 : 9.5, swing: isSad ? 16 : 29)
-        case .top, .bottom:
-            leftArm = 40
-            rightArm = -40
+        if mood == .sad {
+            shuffle(time, facing: facing)
+        } else {
+            walk(time, facing: facing)
         }
     }
 
     private mutating func float(_ time: TimeInterval) {
         hasBalloon = true
-        rightArm = -172
-        legSwing = sin(time * 3) * 8
         lean = sin(time * 2) * 4
     }
 
-    private mutating func walk(_ time: TimeInterval, facing: Double, pace: Double, swing: Double) {
-        let stride = sin(time * pace)
+    private mutating func walk(_ time: TimeInterval, facing: Double) {
         self.facing = facing
-        legSwing = stride * swing
-        leftArm = 20 + stride * swing
-        rightArm = -20 + stride * swing
-        lift = abs(cos(time * pace)) * swing / 6
-        lean = facing * (mood == .sad ? 7 : 4)
+        let phase = time * 9.5
+        step = phase
+        // Highest while the feet pass each other.
+        lift = abs(sin(phase)) * 5
+        lean = facing * 2 + sin(phase) * 1.5
+    }
+
+    /// The sad picture looks ahead, so it rocks from foot to foot instead.
+    private mutating func shuffle(_ time: TimeInterval, facing: Double) {
+        self.facing = facing
+        let phase = time * 7
+        lift = abs(sin(phase)) * 3
+        lean = facing * 2 + sin(phase) * 5
+    }
+
+    /// Two small hops every few seconds, to be noticed.
+    private mutating func hop(_ time: TimeInterval) {
+        let moment = time.truncatingRemainder(dividingBy: 3.5)
+        if moment < 0.7 { lift = abs(sin(moment / 0.35 * .pi)) * 8 }
+    }
+
+    private mutating func breathe(_ time: TimeInterval) {
+        stretch = 1 + sin(time * 2.5) * 0.015
     }
 
     private mutating func droop(_ time: TimeInterval) {
-        leftArm = 6
-        rightArm = -6
-        stretch = 0.94
-        tear = 0.3 + 0.7 * time.truncatingRemainder(dividingBy: 1.2) / 1.2
+        stretch = 0.96 + sin(time * 2) * 0.015
     }
 }

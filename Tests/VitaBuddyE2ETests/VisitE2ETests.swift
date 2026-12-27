@@ -557,12 +557,12 @@ final class VisitE2ETests: XCTestCase {
         try launch([
             "--e2e-answer", "yes",
             "--e2e-steps",
-            "menu:Settings…;tab:Character;press:character-mochi;choose:enter-menu=Left;choose:leave-menu=Top;"
+            "menu:Settings…;tab:Character;press:character-momo;choose:enter-menu=Left;choose:leave-menu=Top;"
                 + "choose:stop-menu=Left;choose:size-menu=Large;choose:speed-menu=Quick;press:try-character;wait:3;menu:Settings…",
         ])
         waitFor(
             "speed quick",
-            "scene mochi left-top animated=true",
+            "scene momo left-top animated=true",
             "clicked yes",
             "phase hidden",
             "steps done"
@@ -573,7 +573,7 @@ final class VisitE2ETests: XCTestCase {
 
         quit()
         try launch(["--e2e-menu", "Remind Me Now"])
-        waitFor("speed quick", "scene mochi left-top animated=true", "phase asking")
+        waitFor("speed quick", "scene momo left-top animated=true", "phase asking")
     }
 
     func testSetTimesAndSingleDays() throws {
@@ -588,6 +588,28 @@ final class VisitE2ETests: XCTestCase {
         // No day is left, so nothing can come.
         XCTAssertTrue(lines.last { $0.hasPrefix("menu") }?.contains("Water in") == false, "\(lines)")
         assertNothingMissing()
+    }
+
+    /// The app stops if a picture is missing.
+    func testEveryCharacterHasAPicture() throws {
+        let presses = ["bolt", "bunny", "uncle", "momo", "maya", "drip"].map { "press:character-\($0)" }
+        try launch([
+            "--e2e-steps", "menu:Settings…;tab:Character;" + presses.joined(separator: ";"),
+        ])
+        waitFor("pressed character-maya", "pressed character-drip", "steps done")
+        assertNothingMissing()
+    }
+
+    func testEveryPictureIsInTheApp() throws {
+        guard let app = ProcessInfo.processInfo.environment["VITABUDDY_APP"] else {
+            throw XCTSkip("Run scripts/test.sh e2e, which builds the app and sets VITABUDDY_APP")
+        }
+        for kind in ["drip", "bolt", "bunny", "uncle", "momo", "maya"] {
+            for name in ["neutral", "happy", "sad", "walk-1", "walk-2"] {
+                let path = "\(app)/Contents/Resources/Characters/\(kind)/\(name).png"
+                XCTAssertTrue(FileManager.default.fileExists(atPath: path), path)
+            }
+        }
     }
 
     func testStillModeFadesInstead() throws {

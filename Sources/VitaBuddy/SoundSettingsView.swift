@@ -66,7 +66,6 @@ struct SoundSettingsView: View {
             Picker("Character", selection: $character) {
                 ForEach(CharacterKind.allCases) { Text($0.name).tag($0) }
             }
-            .pickerStyle(.segmented)
             .accessibilityIdentifier("voice-character")
             Picker("Voice", selection: settings[character].voice) {
                 Text("Automatic").tag(String?.none)

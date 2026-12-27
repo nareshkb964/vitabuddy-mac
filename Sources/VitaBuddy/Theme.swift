@@ -1,54 +1,17 @@
 import SwiftUI
-import VitaBuddyCore
 
 /// The only place colours are defined. All are Apple system colours, which
 /// switch between day and night by themselves. See docs/brand.md.
 enum Theme {
-    /// The colours of one character.
-    struct Palette {
-        let top: Color
-        let bottom: Color
-        let limb: Color
-        /// Ears and leaves.
-        let detail: Color
-    }
-
-    static func palette(for character: CharacterKind) -> Palette {
-        switch character {
-        case .drip:
-            Palette(
-                top: Color(nsColor: .systemCyan),
-                bottom: Color(nsColor: .systemBlue),
-                limb: Color(nsColor: .systemBlue),
-                detail: Color(nsColor: .systemBlue)
-            )
-        case .mochi:
-            Palette(
-                top: Color(nsColor: .systemYellow),
-                bottom: Color(nsColor: .systemOrange),
-                limb: Color(nsColor: .systemOrange),
-                detail: Color(nsColor: .systemPink)
-            )
-        case .sprout:
-            Palette(
-                top: Color(nsColor: .systemOrange),
-                bottom: Color(nsColor: .systemBrown),
-                limb: Color(nsColor: .systemBrown),
-                detail: Color(nsColor: .systemGreen)
-            )
-        }
-    }
-
-    static let cheek = Color(nsColor: .systemPink)
     static let balloon = Color(nsColor: .systemRed)
-    /// The face sits on a bright body in both modes, so it does not switch.
-    static let face = Color.black.opacity(0.8)
     static let shine = Color.white
-    static let tear = Color.white.opacity(0.9)
+    /// Over a sad character.
 
     /// The app icon: a bell on blue.
     static let bellTop = Color(nsColor: .systemYellow)
     static let bellBottom = Color(nsColor: .systemOrange)
+    static let cheek = Color(nsColor: .systemPink).opacity(0.45)
+    static let face = Color.black.opacity(0.8)
     static let iconTop = Color(nsColor: .systemCyan)
     static let iconBottom = Color(nsColor: .systemBlue)
 

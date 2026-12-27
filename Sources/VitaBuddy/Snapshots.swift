@@ -22,6 +22,7 @@
             }
             guard let folder = LaunchOptions.value(for: "--snapshots") else { return false }
             save(MenuBarIcons(), scale: 2, to: "\(folder)/menu-bar.png")
+            save(Walks(), scale: 2, to: "\(folder)/walk.png")
             for (mode, name) in [("day", NSAppearance.Name.aqua), ("night", .darkAqua)] {
                 NSApp.appearance = NSAppearance(named: name)
                 let sheet = VStack(spacing: 0) {
@@ -35,7 +36,7 @@
                 }
                 .background(mode == "day" ? Color(white: 0.9) : Color(white: 0.2))
                 .environment(\.colorScheme, mode == "day" ? .light : .dark)
-                save(sheet, scale: 1, to: "\(folder)/\(mode).png")
+                save(sheet, scale: 2, to: "\(folder)/\(mode).png")
             }
             return true
         }
@@ -141,11 +142,52 @@
         }
 
         private var face: some View {
-            CharacterView(
-                kind: .drip,
-                pose: Pose(scene: BuddyScene(phase: .reacting(.happy), isAnimated: false), time: 0)
-            )
-            .face
+            ZStack {
+                HStack(spacing: 22) {
+                    eye
+                    eye
+                }
+                HStack(spacing: 42) {
+                    cheek
+                    cheek
+                }
+                .offset(y: 13)
+                UnevenRoundedRectangle(bottomLeadingRadius: 11, bottomTrailingRadius: 11)
+                    .fill(Theme.face)
+                    .frame(width: 22, height: 13)
+                    .offset(y: 17)
+            }
+        }
+
+        private var eye: some View {
+            Path { path in
+                path.move(to: CGPoint(x: 0, y: 11))
+                path.addQuadCurve(to: CGPoint(x: 13, y: 11), control: CGPoint(x: 6.5, y: -7))
+            }
+            .stroke(Theme.face, style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
+            .frame(width: 13, height: 13)
+        }
+
+        private var cheek: some View {
+            Ellipse().fill(Theme.cheek).frame(width: 11, height: 7)
+        }
+    }
+
+    /// Two full steps of every character, moment by moment.
+    private struct Walks: View {
+        var body: some View {
+            VStack(spacing: 0) {
+                ForEach(CharacterKind.allCases) { kind in
+                    HStack(spacing: 0) {
+                        ForEach(0..<16) { index in
+                            let scene = BuddyScene(phase: .walkingIn, character: kind, entry: .left)
+                            let time = Double(index) / 8 * .pi / 9.5
+                            CharacterView(kind: kind, pose: Pose(scene: scene, time: time))
+                        }
+                    }
+                }
+            }
+            .background(Color(white: 0.9))
         }
     }
 

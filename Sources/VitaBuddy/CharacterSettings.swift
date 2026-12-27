@@ -11,7 +11,10 @@ struct CharacterSettings: View {
         HStack(spacing: 0) {
             Form {
                 Section("Character") {
-                    HStack(spacing: 20) {
+                    LazyVGrid(
+                        columns: Array(repeating: GridItem(.fixed(110), spacing: 20), count: 3),
+                        spacing: 12
+                    ) {
                         ForEach(CharacterKind.allCases) { thumbnail($0) }
                     }
                     .frame(maxWidth: .infinity)

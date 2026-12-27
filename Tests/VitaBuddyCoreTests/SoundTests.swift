@@ -41,7 +41,7 @@ final class SoundTests: XCTestCase {
     }
 
     func testEachCharacterKeepsItsVoice() throws {
-        XCTAssertNotEqual(settings[.drip], settings[.sprout])
+        XCTAssertNotEqual(settings[.drip], settings[.uncle])
         settings[.drip].voice = "some.voice"
         settings[.drip].speed = 80
         var app = AppSettings()
@@ -49,7 +49,7 @@ final class SoundTests: XCTestCase {
         let loaded = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(app))
         XCTAssertEqual(loaded.sound[.drip].voice, "some.voice")
         XCTAssertEqual(loaded.sound[.drip].speed, 80)
-        XCTAssertEqual(loaded.sound[.mochi], .standard(for: .mochi))
+        XCTAssertEqual(loaded.sound[.momo], .standard(for: .momo))
     }
 
     func testUnknownValuesFallBack() throws {
