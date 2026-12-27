@@ -2,24 +2,24 @@ import Foundation
 
 public enum CharacterKind: String, Codable, CaseIterable, Identifiable, Sendable {
     case drip
-    case mochi
-    case sprout
+    case bolt
+    case bunny
+    case uncle
+    case momo
+    case maya
 
     public var id: String { rawValue }
 
-    public var name: String {
-        switch self {
-        case .drip: "Drip"
-        case .mochi: "Mochi"
-        case .sprout: "Sprout"
-        }
-    }
+    public var name: String { rawValue.capitalized }
 
     public var summary: String {
         switch self {
         case .drip: "Water drop"
-        case .mochi: "Cat"
-        case .sprout: "Potted plant"
+        case .bolt: "Robot"
+        case .bunny: "Kid in a bunny hoodie"
+        case .uncle: "Uncle with a glass of water"
+        case .momo: "Red panda"
+        case .maya: "Girl with headphones"
         }
     }
 }

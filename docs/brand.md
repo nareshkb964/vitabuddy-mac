@@ -8,15 +8,11 @@ Colours are defined only in [Theme.swift](../Sources/VitaBuddy/Theme.swift). The
 
 | Use | System colour | Day | Night |
 | --- | --- | --- | --- |
-| Drip | `systemCyan` to `systemBlue` | `#00C0E8` to `#0088FF` | `#3CD3FE` to `#0091FF` |
-| Mochi | `systemYellow` to `systemOrange`, ears `systemPink` | by macOS | by macOS |
-| Sprout | `systemOrange` to `systemBrown`, leaves `systemGreen` | by macOS | by macOS |
 | Balloon | `systemRed` | by macOS | by macOS |
 | Yes button | `systemBlue`, white text | `#0088FF` | `#0091FF` |
 | Ring around the chosen character | `controlAccentColor` | set by the user | set by the user |
 | Settings list | `controlBackgroundColor`, border `separatorColor` | by macOS | by macOS |
 | No button | `labelColor` at 10% | light grey | dark grey |
-| Cheeks | `systemPink` at 45% | `#FF2D55` | `#FF375F` |
 | App icon | bell `systemYellow` to `systemOrange`, on `systemCyan` to `systemBlue` | fixed | fixed |
 | Bubble | `controlBackgroundColor` | `#FFFFFF` | `#1E1E1E` |
 | Later link | `linkColor` | by macOS | by macOS |
@@ -26,7 +22,7 @@ Colours are defined only in [Theme.swift](../Sources/VitaBuddy/Theme.swift). The
 | Title | `labelColor` | black at 85% | white at 85% |
 | Detail text | `secondaryLabelColor` | black at 50% | white at 55% |
 
-The eyes, mouth, shine and tear are fixed black or white, because they always sit on a bright body.
+The characters are pictures with their own colours, the same by day and night. The face on the app icon is fixed black.
 
 ## Day and night mode
 
@@ -61,15 +57,28 @@ Use title case for menu items, buttons and section titles, and sentence case for
 
 ## Characters
 
-Drip is a water drop, Mochi a cat and Sprout a potted plant. They share short legs, thin arms, pink cheeks and one face, so they look like a family.
+Pictures supplied by the owner, in [assets](../assets), all in one soft 3D style:
 
-| Mood | Looks like |
+| Name | Is |
 | --- | --- |
-| Neutral | Open eyes, small smile, waves while asking |
-| Happy | Closed smiling eyes, open mouth, jumps with arms up |
-| Sad | Slanted brows, frown, a tear, droops and walks slowly. Mochi's ears and Sprout's leaves droop too |
+| Drip | A water drop in sneakers, the default |
+| Bolt | A robot |
+| Bunny | A kid in a bunny hoodie |
+| Uncle | An uncle with a glass of water |
+| Momo | A red panda, stretching |
+| Maya | A girl with headphones |
 
-The app icon is a happy bell, because the app is about reminders of every kind. It wears the same face as the characters. `scripts/icon.sh` draws it again.
+Each has five pictures, and the app moves them:
+
+| Moment | Picture | Movement |
+| --- | --- | --- |
+| Walking in or out sideways, at any height | Two steps, turned the way it goes | Legs close and open again, arms swap, the body rises and rocks |
+| Asking | Neutral, facing the user | Breathes, sways, and does two small hops every few seconds |
+| Yes | Happy | Jumps, squashed on the ground and long in the air |
+| No | Sad | Sinks a little, then leaves rocking from foot to foot |
+| Coming down from the top, or up to a high spot | Neutral, happy or sad | Hangs from a balloon and swings |
+
+The app icon is a happy bell, because the app is about reminders of every kind. `scripts/icon.sh` draws it again.
 
 ## Wording
 

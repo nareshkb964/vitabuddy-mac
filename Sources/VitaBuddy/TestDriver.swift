@@ -84,6 +84,11 @@
                 case "window": describeWindow()
                 case "wait": try? await Task.sleep(for: .seconds(Double(parts[1]) ?? 1))
                 case "capture": capture(to: parts[1])
+                case "frames":
+                    (DrawnFrames.standing, DrawnFrames.walking) = (0, 0)
+                    try? await Task.sleep(for: .seconds(Double(parts[1]) ?? 1))
+                    // Well below 60 a second, for a busy computer.
+                    write("moves standing=\(DrawnFrames.standing > 10) walking=\(DrawnFrames.walking > 10)")
                 default: write("missing step \(step)")
                 }
             }

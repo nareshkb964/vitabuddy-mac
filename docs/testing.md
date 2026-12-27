@@ -38,9 +38,9 @@ Debug builds only; release builds ignore them.
 | `--e2e-log <file>` | Writes one line per event |
 | `--e2e-answer yes`, `no` or `later` | Clicks that button. Needs `--e2e-log` |
 | `--e2e-menu <title>` | Picks a menu item after launch, such as `Water>Remind Me Now`. Needs `--e2e-log` |
-| `--e2e-steps <steps>` | Works the settings window. Steps are split by `;`: `menu:<title>`, `tab:<title>`, `press:<id or label>`, `choose:<id>=<item>` for a pop-up menu, `slide:<id>=<0 to 1>` for a slider, `type:<id>=<text>`, `click:<id or label>` with the mouse, `row:<number>` in the pane's list, `find:<id or label>`, `around:<camera, microphone, locked, away or none>` to simulate a call or being away, `wait:<seconds>`, `capture:<file>`, `size:<width>x<height>`, `fullscreen:`, `close:`, `reopen:` as if the Dock icon was clicked, `window:` to log the window's state. Needs `--e2e-log` |
+| `--e2e-steps <steps>` | Works the settings window. Steps are split by `;`: `menu:<title>`, `tab:<title>`, `press:<id or label>`, `choose:<id>=<item>` for a pop-up menu, `slide:<id>=<0 to 1>` for a slider, `type:<id>=<text>`, `click:<id or label>` with the mouse, `row:<number>` in the pane's list, `find:<id or label>`, `around:<camera, microphone, locked, away or none>` to simulate a call or being away, `wait:<seconds>`, `capture:<file>`, `frames:<seconds>` to log whether standing and walking characters are drawn, `size:<width>x<height>`, `fullscreen:`, `close:`, `reopen:` as if the Dock icon was clicked, `window:` to log the window's state. Needs `--e2e-log` |
 | `--night` | Runs in night mode, whatever the system setting |
-| `--snapshots <folder>` | Saves every character in every phase as `day.png` and `night.png`, and the menu-bar icons as `menu-bar.png`, then quits |
+| `--snapshots <folder>` | Saves every character in every phase as `day.png` and `night.png`, two steps of every walk as `walk.png`, and the menu-bar icons as `menu-bar.png`, then quits |
 
 ## Trying several reminders
 

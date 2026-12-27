@@ -62,8 +62,11 @@ public struct VoiceSettings: Codable, Equatable, Sendable {
         settings.pitch =
             switch character {
             case .drip: 125
-            case .mochi: 150
-            case .sprout: 90
+            case .bolt: 75
+            case .bunny: 150
+            case .uncle: 85
+            case .momo: 105
+            case .maya: 115
             }
         return settings
     }

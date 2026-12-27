@@ -48,15 +48,28 @@ final class StoreTests: XCTestCase {
     }
 
     func testSettingsSavedBeforeSpeedExistedKeepTheirValues() throws {
-        let old = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"character": "sprout"}"#.utf8))
-        XCTAssertEqual(old.character, .sprout)
+        let old = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"character": "uncle"}"#.utf8))
+        XCTAssertEqual(old.character, .uncle)
         XCTAssertEqual(old.speed, .natural)
+    }
+
+    /// Mochi and Sprout left in version 0.7.
+    func testCharacterThatIsGoneBecomesTheDefault() throws {
+        let settings = Data(#"{"character": "mochi", "speed": "quick"}"#.utf8)
+        let old = try JSONDecoder().decode(AppSettings.self, from: settings)
+        XCTAssertEqual(old.character, .drip)
+        XCTAssertEqual(old.speed, .quick)
+
+        let reminder = Data(#"{"name": "Tea", "question": "Tea?", "character": "sprout"}"#.utf8)
+        let tea = try JSONDecoder().decode(Reminder.self, from: reminder)
+        XCTAssertNil(tea.character)
+        XCTAssertEqual(tea.name, "Tea")
     }
 
     func testRemembersSettingsAndLog() throws {
         XCTAssertEqual(store.loadSettings(), AppSettings())
         var settings = AppSettings()
-        settings.character = .mochi
+        settings.character = .momo
         settings.enterFrom = .random
         settings.isAnimated = false
         settings.speed = .relaxed
