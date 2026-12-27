@@ -87,7 +87,15 @@ struct ReminderEditor: View {
 
             switch reminder.schedule.mode {
             case .interval:
-                IntervalRow(minutes: $reminder.schedule.intervalMinutes)
+                MinutesRow(
+                    title: "Every",
+                    unit: "minutes",
+                    id: "interval",
+                    sliderRange: 5...240,
+                    step: 5,
+                    range: Reminder.intervalRange,
+                    minutes: $reminder.schedule.intervalMinutes
+                )
             case .times:
                 ForEach(reminder.schedule.times.indices, id: \.self) { index in
                     HStack {
@@ -156,7 +164,7 @@ struct ReminderEditor: View {
                     answer(.no, label: $reminder.noLabel, reply: $reminder.noReply)
                 }
             }
-            Toggle("Offer “Ask me in 10 minutes”", isOn: $reminder.offersLater)
+            Toggle("Offer “\(Reminder.laterLabel)”", isOn: $reminder.offersLater)
         }
     }
 

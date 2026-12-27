@@ -125,6 +125,11 @@ public struct ReminderScheduler: Sendable {
         }
     }
 
+    /// The character was here for something else, such as a meeting.
+    public mutating func otherVisitEnded(now: Date) {
+        earliestVisit = now.addingTimeInterval(gap)
+    }
+
     /// The visit was cut short, so the reminder is still due.
     public mutating func visitInterrupted(now: Date) {
         guard let id = visiting else { return }

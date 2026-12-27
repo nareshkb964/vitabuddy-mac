@@ -84,21 +84,27 @@ private struct SliderRow<Content: View>: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Text(title).frame(width: 46, alignment: .leading).accessibilityHidden(true)
+            Text(title).frame(width: 48, alignment: .leading).accessibilityHidden(true)
             content
         }
     }
 }
 
-/// Minutes between two visits: a slider for common values, and a field for any.
-struct IntervalRow: View {
+/// A number of minutes: a slider for common values, and a field for any.
+struct MinutesRow: View {
+    let title: String
+    let unit: String
+    let id: String
+    let sliderRange: ClosedRange<Int>
+    let step: Int
+    let range: ClosedRange<Int>
     @Binding var minutes: Int
 
     var body: some View {
-        SliderRow(title: "Every") {
-            StepSlider(title: "Every", range: 5...240, step: 5, id: "interval", value: $minutes)
-            NumberField(title: "Minutes", range: Reminder.intervalRange, id: "interval", value: $minutes)
-            Text("minutes").foregroundStyle(.secondary)
+        SliderRow(title: title) {
+            StepSlider(title: title, range: sliderRange, step: step, id: id, value: $minutes)
+            NumberField(title: "\(title), minutes", range: range, id: id, value: $minutes)
+            Text(unit).foregroundStyle(.secondary)
         }
     }
 }

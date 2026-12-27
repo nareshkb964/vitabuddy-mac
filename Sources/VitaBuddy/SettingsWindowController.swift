@@ -26,7 +26,7 @@ final class SettingsWindowController {
         panes.add(
             "Calendar",
             symbol: "calendar",
-            CalendarSettingsView(model: model)
+            CalendarSettingsView(model: model, onTry: onTry)
         )
         panes.add(
             "Quiet Time",

@@ -8,8 +8,14 @@ final class BuddyController {
     var onPhaseChange: ((Phase) -> Void)?
     var onAnswer: ((Answer) -> Void)?
     let model = BuddyModel()
-    /// A trial from the settings window. It does not count as a reminder.
-    private(set) var isTrial = false
+    /// Why the character is here.
+    enum Purpose {
+        case reminder
+        /// From the settings window. It does not count.
+        case trial
+        case calendar
+    }
+    private(set) var purpose = Purpose.reminder
     private(set) lazy var panel = BuddyPanel(
         rootView: LiveBuddyView(model: model) { [weak self] in self?.answer($0) }
     )
@@ -31,11 +37,17 @@ final class BuddyController {
     var isVisiting: Bool { director.phase != .hidden }
 
     /// Does nothing when a visit is already under way.
-    func summon(for reminder: Reminder, settings: AppSettings, isTrial: Bool = false) {
+    func summon(
+        for reminder: Reminder,
+        settings: AppSettings,
+        purpose: Purpose,
+        laterLabel: String = Reminder.laterLabel
+    ) {
         guard !isVisiting, let screen = NSScreen.main ?? NSScreen.screens.first else { return }
         var generator = SystemRandomNumberGenerator()
         let scene = BuddyScene(
             reminder: reminder,
+            laterLabel: laterLabel,
             character: reminder.character ?? settings.character,
             scale: settings.size.scale,
             isAnimated: settings.isAnimated && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
@@ -56,7 +68,7 @@ final class BuddyController {
         timing.walkOut =
             walkOverride ?? (scene.isAnimated ? route.duration(edge: scene.exit, speed: scene.speed) : 0.4)
 
-        self.isTrial = isTrial
+        self.purpose = purpose
         self.route = route
         model.scene = scene
         director.summon(timing: timing)
@@ -78,7 +90,7 @@ final class BuddyController {
     }
 
     private func answer(_ answer: Answer) {
-        guard director.answer(answer) else { return }
+        guard director.answer(answer, isCheerful: purpose == .calendar) else { return }
         onAnswer?(answer)
         publishPhase()
     }

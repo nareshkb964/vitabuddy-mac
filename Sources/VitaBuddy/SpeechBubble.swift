@@ -4,6 +4,7 @@ import VitaBuddyCore
 struct SpeechBubble: View {
     let phase: Phase
     let reminder: Reminder
+    let laterLabel: String
     let onAnswer: (Answer) -> Void
     let onButtonFrames: ([Answer: CGRect]) -> Void
 
@@ -25,7 +26,7 @@ struct SpeechBubble: View {
                         }
                     }
                     if reminder.offersLater {
-                        button("Ask me in 10 minutes", .later).buttonStyle(LaterButtonStyle())
+                        button(laterLabel, .later).buttonStyle(LaterButtonStyle())
                     }
                 }
                 .onPreferenceChange(ButtonFrames.self) { frames in

@@ -4,6 +4,7 @@ import VitaBuddyCore
 /// Connecting the calendar, and what to do with its events.
 struct CalendarSettingsView: View {
     @Bindable var model: AppModel
+    let onTry: (Reminder) -> Void
 
     private var settings: Binding<CalendarSettings> { $model.settings.calendar }
 
@@ -39,10 +40,42 @@ struct CalendarSettingsView: View {
 
     private var form: some View {
         Form {
+            meetings
+            others
             calendars
         }
         .formStyle(.grouped)
         .centredRows()
+    }
+
+    private var meetings: some View {
+        Section {
+            Toggle("Remind me of meetings", isOn: settings.remindsOfMeetings)
+                .accessibilityIdentifier("meetings")
+            if model.settings.calendar.remindsOfMeetings {
+                MinutesRow.lead("First", id: "first-lead", minutes: settings.firstLead)
+                Toggle("Remind me a second time", isOn: settings.hasSecondLead)
+                    .accessibilityIdentifier("second-reminder")
+                if model.settings.calendar.hasSecondLead {
+                    MinutesRow.lead("Second", id: "second-lead", minutes: settings.secondLead)
+                }
+                LabeledContent {
+                    Button("Try on Screen") { onTry(sample) }.accessibilityIdentifier("try-meeting")
+                } label: {
+                    Text("Example")
+                    Text("During a call, the title of the meeting is hidden.")
+                }
+            }
+        } header: {
+            Text("Meetings")
+        }
+    }
+
+    private var others: some View {
+        Section("Quiet Hours") {
+            Toggle("Allow calendar reminders during quiet hours", isOn: settings.allowsInQuietHours)
+                .accessibilityIdentifier("calendar-quiet")
+        }
     }
 
     private var calendars: some View {
@@ -81,5 +114,27 @@ struct CalendarSettingsView: View {
         } set: {
             model.settings.calendar.roles[calendar.id] = $0
         }
+    }
+
+    private var sample: Reminder {
+        let alert = CalendarAlert.sample(minutes: model.settings.calendar.firstLead, now: .now)
+        var reminder = alert.reminder(now: .now)
+        // The link would talk about ten minutes here.
+        reminder.offersLater = false
+        return reminder
+    }
+}
+
+extension MinutesRow {
+    fileprivate static func lead(_ title: String, id: String, minutes: Binding<Int>) -> MinutesRow {
+        MinutesRow(
+            title: title,
+            unit: "minutes before",
+            id: id,
+            sliderRange: 1...60,
+            step: 1,
+            range: CalendarSettings.leadRange,
+            minutes: minutes
+        )
     }
 }

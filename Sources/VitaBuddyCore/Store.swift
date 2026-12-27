@@ -6,6 +6,7 @@ public struct Store {
     static let settingsKey = "settings"
     static let logKey = "dailyLog"
     static let pauseKey = "pause"
+    static let seenAlertsKey = "seenCalendarAlerts"
     /// Where version 0.1 kept the water interval.
     static let oldIntervalKey = "reminderIntervalMinutes"
 
@@ -38,6 +39,11 @@ public struct Store {
     public func save(_ pause: Pause?) throws {
         if let pause { try save(pause, Self.pauseKey) } else { defaults.removeObject(forKey: Self.pauseKey) }
     }
+
+    /// Ids of calendar alerts already shown, and until when to remember them.
+    public func loadSeenAlerts() -> [String: Date] { load(Self.seenAlertsKey) ?? [:] }
+
+    public func save(seenAlerts: [String: Date]) throws { try save(seenAlerts, Self.seenAlertsKey) }
 
     /// Data that cannot be read is kept under another key instead of being overwritten.
     static func unreadableKey(_ key: String) -> String { "\(key).unreadable" }

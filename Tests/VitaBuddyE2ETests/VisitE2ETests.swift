@@ -224,13 +224,54 @@ final class VisitE2ETests: XCTestCase {
         return calendarURL.path
     }
 
-    func testConnectingShowsTheCalendars() throws {
+    func testMeetingIsAnnouncedAndJoined() throws {
+        let calendar = try calendarFile(
+            #"{"calendar": "work", "title": "Review", "startsIn": 307, "link": "https://zoom.us/j/1"}"#,
+            access: "notAsked"
+        )
         try launch([
-            "--calendar", try calendarFile("", access: "notAsked"),
-            "--e2e-steps", "menu:Settings…;tab:Calendar;press:connect-calendar;wait:0.5;find:role-work",
+            "--calendar", calendar, "--e2e-answer", "yes",
+            "--e2e-steps",
+            "menu:Settings…;tab:Calendar;press:connect-calendar;wait:0.5;find:first-lead;menu:Settings…",
         ])
-        waitFor("pressed connect-calendar", "found role-work", "steps done")
+        waitFor(
+            "found first-lead",
+            "reminder Calendar",
+            "asks Review in 5 minutes",
+            "clicked yes",
+            "opened https://zoom.us/j/1",
+            "phase hidden"
+        )
         assertNothingMissing()
+        XCTAssertEqual(outcomes, [], "Meetings stay out of the history")
+
+        // The same meeting does not come twice.
+        quit()
+        try launch(["--calendar", calendar, "--e2e-steps", "wait:8"])
+        waitFor("steps done")
+        XCTAssertFalse(lines.contains { $0.hasPrefix("phase") }, "\(lines)")
+    }
+
+    func testOKToAMeetingIsNotSad() throws {
+        let calendar = try calendarFile(
+            #"{"calendar": "work", "title": "Review", "startsIn": 65, "link": "https://zoom.us/j/1"}"#
+        )
+        try launch(["--calendar", calendar, "--connected", "1", "--e2e-answer", "no"])
+        waitFor(
+            "asks Review in 2 minutes",
+            "clicked no",
+            "phase reacting(VitaBuddyCore.Mood.happy)",
+            "phase hidden"
+        )
+        XCTAssertFalse(lines.contains { $0.hasPrefix("opened") }, "\(lines)")
+    }
+
+    func testMeetingComesDuringACallWithoutItsTitle() throws {
+        let calendar = try calendarFile(#"{"calendar": "work", "title": "Secret", "startsIn": 303}"#)
+        try launch(["--calendar", calendar, "--connected", "1", "--e2e-steps", "around:camera;wait:5"])
+        waitFor("asks Your next meeting in 5 minutes", "phase asking", "steps done")
+        XCTAssertFalse(lines.contains { $0.hasPrefix("asks Secret") }, "\(lines)")
+        XCTAssertFalse(lines.contains("phase hidden"), "\(lines)")
     }
 
     func testRefusedAccessIsExplained() throws {

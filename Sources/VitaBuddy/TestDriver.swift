@@ -215,6 +215,7 @@
             if phase == .walkingIn {
                 let scene = buddy.model.scene
                 write("reminder \(scene.reminder.displayName)")
+                if buddy.purpose == .calendar { write("asks \(scene.reminder.question)") }
                 write("speed \(scene.speed)")
                 write("scene \(scene.character) \(scene.entry)-\(scene.exit) animated=\(scene.isAnimated)")
             }
