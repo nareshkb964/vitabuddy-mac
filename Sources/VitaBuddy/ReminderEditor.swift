@@ -118,6 +118,11 @@ struct ReminderEditor: View {
                     TimePicker(title: "To", id: "active-end", minutes: $reminder.schedule.activeEnd)
                 }
             }
+            Toggle(isOn: $reminder.ignoresQuietHours) {
+                Text("Allow during quiet hours")
+                Text("For important reminders, such as medicine.")
+            }
+            .accessibilityIdentifier("ignores-quiet-hours")
         }
     }
 

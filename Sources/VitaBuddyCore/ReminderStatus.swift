@@ -4,6 +4,9 @@ import Foundation
 public enum ReminderStatus: Equatable, Sendable {
     /// Nil means until the user resumes.
     case paused(until: Date?)
+    case waiting(Hold)
+    /// Quiet hours. Nil means they never end.
+    case quiet(until: Date?)
     case visiting
     case nothingOn
     case next(name: String, date: Date)
@@ -29,6 +32,9 @@ public enum ReminderStatus: Equatable, Sendable {
         switch self {
         case .paused(nil): return "Reminders paused"
         case .paused(let until?): return "Paused until \(moment(until))"
+        case .waiting(let hold): return hold.status
+        case .quiet(nil): return "Quiet hours"
+        case .quiet(let until?): return "Quiet until \(moment(until))"
         case .visiting: return "Your buddy is here"
         case .nothingOn: return "No reminders are on"
         case .next(let name, let date):

@@ -83,6 +83,18 @@ public struct BuddyDirector: Sendable {
         return true
     }
 
+    /// Sends the character away before it got an answer. Returns false when it
+    /// is already leaving or has been answered.
+    @discardableResult
+    public mutating func leave() -> Bool {
+        guard phase == .walkingIn || phase == .asking else { return false }
+        // Turn around on the spot instead of jumping to the asking spot first.
+        let missing = 1 - walkProgress
+        enter(.walkingOut(.neutral))
+        elapsed = missing * timing.walkOut
+        return true
+    }
+
     /// Moves time forward by at most one phase, so a long gap (such as system
     /// sleep) never skips the question.
     public mutating func advance(by delta: TimeInterval) {

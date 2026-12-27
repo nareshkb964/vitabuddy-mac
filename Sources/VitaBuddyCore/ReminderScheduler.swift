@@ -13,12 +13,21 @@ public struct ReminderScheduler: Sendable {
         public var interval: TimeInterval?
         /// Set once the daily goal is reached.
         public var restsUntil: Date?
+        /// Quiet hours this reminder keeps to.
+        public var quiet: DayWindow?
 
-        public init(id: UUID, schedule: Schedule, interval: TimeInterval? = nil, restsUntil: Date? = nil) {
+        public init(
+            id: UUID,
+            schedule: Schedule,
+            interval: TimeInterval? = nil,
+            restsUntil: Date? = nil,
+            quiet: DayWindow? = nil
+        ) {
             self.id = id
             self.schedule = schedule
             self.interval = interval
             self.restsUntil = restsUntil
+            self.quiet = quiet
         }
     }
 
@@ -65,7 +74,10 @@ public struct ReminderScheduler: Sendable {
     public mutating func due(now: Date) -> UUID? {
         if let until = pause?.until, now >= until { resume(now: now) }
         while let wakeDate, now >= wakeDate, let next, let item = items.first(where: { $0.id == next.id }) {
-            if snoozed.contains(item.id) || item.schedule.allows(now, dueAt: next.date, calendar: calendar) {
+            let isQuiet = item.quiet?.contains(now, calendar: calendar) ?? false
+            let fits =
+                snoozed.contains(item.id) || item.schedule.allows(now, dueAt: next.date, calendar: calendar)
+            if fits, !isQuiet {
                 return item.id
             }
             restart(item, now: now)
@@ -105,10 +117,19 @@ public struct ReminderScheduler: Sendable {
         earliestVisit = now.addingTimeInterval(gap)
         guard let item = items.first(where: { $0.id == id }) else { return }
         restart(item, now: now)
-        if let snooze, !isPaused {
-            dueDates[id] = now.addingTimeInterval(snooze)
+        guard let snooze, !isPaused else { return }
+        let date = now.addingTimeInterval(snooze)
+        if item.quiet?.contains(date, calendar: calendar) != true {
+            dueDates[id] = date
             snoozed.insert(id)
         }
+    }
+
+    /// The visit was cut short, so the reminder is still due.
+    public mutating func visitInterrupted(now: Date) {
+        guard let id = visiting else { return }
+        visitEnded(now: now)
+        if !isPaused, items.contains(where: { $0.id == id }) { dueDates[id] = now }
     }
 
     public mutating func pause(_ pause: Pause = Pause()) {
@@ -132,7 +153,22 @@ public struct ReminderScheduler: Sendable {
     private mutating func restart(_ item: Item, now: Date) {
         guard !isPaused, visiting != item.id else { return }
         snoozed.remove(item.id)
-        let start = max(now, item.restsUntil ?? now)
-        dueDates[item.id] = item.schedule.next(from: start, interval: item.interval, calendar: calendar)
+        dueDates[item.id] = nextDate(for: item, from: max(now, item.restsUntil ?? now))
+    }
+
+    /// The schedule's next date outside quiet hours. A date inside them is
+    /// skipped, and the reminder starts afresh when they end.
+    private func nextDate(for item: Item, from start: Date) -> Date? {
+        var start = start
+        // Quiet hours and the schedule both repeat every week, so a reminder
+        // that found no gap by now never will.
+        for _ in 0..<16 {
+            guard let date = item.schedule.next(from: start, interval: item.interval, calendar: calendar)
+            else { return nil }
+            guard let quiet = item.quiet, quiet.contains(date, calendar: calendar) else { return date }
+            guard let end = quiet.end(after: date, calendar: calendar) else { return nil }
+            start = end
+        }
+        return nil
     }
 }

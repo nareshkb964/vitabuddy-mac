@@ -25,6 +25,12 @@ final class SettingsWindowController {
             CharacterSettings(model: model, onTry: onTry)
         )
         panes.add(
+            "Quiet Time",
+            symbol: "moon",
+            size: CGSize(width: 560, height: 520),
+            QuietSettings(model: model)
+        )
+        panes.add(
             "General",
             symbol: "gearshape",
             size: CGSize(width: 500, height: 190),

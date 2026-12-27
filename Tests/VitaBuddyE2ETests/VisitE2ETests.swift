@@ -137,6 +137,50 @@ final class VisitE2ETests: XCTestCase {
         waitFor("phase walkingIn")
     }
 
+    // MARK: - Bad moments
+
+    func testReminderWaitsForTheEndOfACall() throws {
+        try launch([
+            "--interval", "1",
+            "--e2e-steps", "around:camera;wait:2.5;menu:Settings…;around:none",
+        ])
+        waitFor("steps done")
+        XCTAssertTrue(lines.contains { $0.hasPrefix("menu Waiting: camera in use|") }, "\(lines)")
+        let before = lines.prefix { !$0.hasPrefix("menu") }
+        XCTAssertFalse(before.contains { $0.hasPrefix("phase") }, "\(lines)")
+        waitFor("phase walkingIn", "phase asking")
+    }
+
+    func testCallSendsTheBuddyAwayUntilItIsOver() throws {
+        try launch(["--e2e-steps", "menu:Remind Me Now;wait:1.5;around:microphone;wait:3;around:none"])
+        waitFor("phase asking", "phase walkingOut(VitaBuddyCore.Mood.neutral)", "phase hidden", "steps done")
+        XCTAssertEqual(lines.filter { $0 == "phase walkingIn" }.count, 1, "\(lines)")
+        waitFor("phase hidden", "phase walkingIn", "phase asking")
+        XCTAssertEqual(outcomes, [])
+    }
+
+    func testRemindMeNowWorksDuringACall() throws {
+        try launch([
+            "--e2e-answer", "yes",
+            "--e2e-steps", "around:microphone;menu:Remind Me Now;wait:3",
+        ])
+        waitFor("phase walkingIn", "clicked yes", "phase reacting(VitaBuddyCore.Mood.happy)", "phase hidden")
+    }
+
+    func testQuietHoursStopAllButImportantReminders() throws {
+        // The same start and end means the whole day.
+        try launch([
+            "--interval", "7", "--reminders", sample,
+            "--e2e-steps",
+            "menu:Settings…;press:ignores-quiet-hours;tab:Quiet Time;press:quiet-hours;"
+                + "slide:quiet-start-slider=0;slide:quiet-end-slider=0;wait:0.5;menu:Settings…",
+        ])
+        waitFor("pressed quiet-hours", "steps done", "reminder Water", "phase asking")
+        XCTAssertTrue(lines.contains { $0.hasPrefix("menu Quiet hours|") }, "\(lines)")
+        assertNothingMissing()
+        XCTAssertFalse(lines.contains("reminder Stretch"), "\(lines)")
+    }
+
     // MARK: - History
 
     func testEveryAnswerIsKept() throws {
@@ -293,7 +337,7 @@ final class VisitE2ETests: XCTestCase {
         process.arguments =
             [
                 "--e2e-log", logURL.path, "--defaults-suite", suite,
-                "--history", historyURL.path,
+                "--history", historyURL.path, "--hold-grace", "0.5",
                 "--walk", "0.6", "--reaction", "0.4", "--gap", "0.2",
             ] + arguments
         try process.run()

@@ -17,14 +17,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     )
     private lazy var log = store.loadLog()
     private lazy var scheduler = ReminderScheduler(gap: options.gap, calendar: calendar)
+    private lazy var gate = HoldGate(grace: options.holdGrace)
     private lazy var buddy = BuddyController(timing: options.timing, walkOverride: options.walk)
     private lazy var statusItem = StatusItemController(actions: self)
     private lazy var settingsWindow = SettingsWindowController(model: model) { [weak self] in
         self?.summon(for: $0, isTrial: true)
     }
     private var timer: Timer?
+    /// Looks for the start of a call during a visit.
+    private var callTimer: Timer?
     /// What the user answered during this visit.
     private var outcome: Visit.Outcome?
+    /// This visit was cut short by a call.
+    private var isInterrupted = false
     #if DEBUG
         private var testDriver: TestDriver?
     #endif
@@ -40,12 +45,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.onSettingsChange = { [weak self] in
             guard let self else { return }
             save { try store.save(model.settings) }
+            // Quiet hours may have changed.
+            reschedule()
         }
         #if DEBUG
             if CommandLine.arguments.contains("--night") {
                 NSApp.appearance = NSAppearance(named: .darkAqua)
             }
             if Snapshots.renderIfRequested() { return NSApp.terminate(nil) }
+            if options.defaults != .standard { Surroundings.simulated = [] }
             testDriver = TestDriver(buddy: buddy, statusItem: statusItem)
         #endif
         NSApp.mainMenu = MainMenu.make(target: self, openSettings: #selector(openSettings))
@@ -95,13 +103,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         switch phase {
         case .walkingIn:
             outcome = nil
-            if !buddy.isTrial { scheduler.visitStarted(buddy.model.scene.reminder.id) }
+            isInterrupted = false
+            if !buddy.isTrial {
+                scheduler.visitStarted(buddy.model.scene.reminder.id)
+                watchForCalls()
+            }
         case .walkingOut:
-            if !buddy.isTrial, outcome == nil { record(.noAnswer) }
+            callTimer?.invalidate()
+            if !buddy.isTrial, outcome == nil, !isInterrupted { record(.noAnswer) }
             return
         case .hidden:
             if !buddy.isTrial {
-                scheduler.visitEnded(now: .now, snooze: outcome == .later ? options.later : nil)
+                if isInterrupted {
+                    scheduler.visitInterrupted(now: .now)
+                } else {
+                    scheduler.visitEnded(now: .now, snooze: outcome == .later ? options.later : nil)
+                }
             }
         default:
             return
@@ -124,6 +141,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .later:
             record(.later)
         }
+    }
+
+    // MARK: - Calls and being away
+
+    /// The first thing that is going on and that the user wants to wait for.
+    private var hold: Hold? {
+        Hold.allCases.first { model.settings.waits(for: $0) && Surroundings.isActive($0) }
+    }
+
+    /// Sends the character away when a call starts. One that was asked for
+    /// during a call stays.
+    private func watchForCalls() {
+        func calls() -> Set<Hold> {
+            Set(
+                Hold.allCases.filter {
+                    $0.endsVisit && model.settings.waits(for: $0) && Surroundings.isActive($0)
+                }
+            )
+        }
+        let before = calls()
+        callTimer?.invalidate()
+        let timer = Timer(timeInterval: min(1, options.holdCheck), repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, !calls().isSubset(of: before) else { return }
+                // Set first, because leaving reports the new phase at once.
+                self.isInterrupted = self.outcome == nil
+                if !self.buddy.leaveEarly() { self.isInterrupted = false }
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        callTimer = timer
     }
 
     // MARK: - History
@@ -161,7 +209,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 id: reminder.id,
                 schedule: reminder.schedule,
                 interval: options.intervalOverride,
-                restsUntil: reminder.restsUntil(count: count(reminder), now: now, calendar: calendar)
+                restsUntil: reminder.restsUntil(count: count(reminder), now: now, calendar: calendar),
+                quiet: reminder.ignoresQuietHours ? nil : model.settings.quietHours.active
             )
         }
         scheduler.update(items, now: now)
@@ -174,6 +223,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         timer?.invalidate()
         timer = nil
         guard !buddy.isVisiting, let date = scheduler.wakeDate else { return }
+        startTimer(at: date)
+    }
+
+    private func startTimer(at date: Date) {
         let timer = Timer(fire: date, interval: 0, repeats: false) { [weak self] _ in
             MainActor.assumeIsolated { self?.timerFired() }
         }
@@ -187,7 +240,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let id = scheduler.due(now: .now)
         // The pause may just have run out.
         if wasPaused != scheduler.isPaused { savePause() }
-        if let id { remindNow(id) } else { refresh() }
+        guard let id else { return refresh() }
+        if gate.opens(isHeld: hold != nil, now: .now) {
+            remindNow(id)
+        } else {
+            startTimer(at: .now + options.holdCheck)
+        }
     }
 
     private func count(_ reminder: Reminder) -> Int {
@@ -205,6 +263,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var status: ReminderStatus {
         if let pause = scheduler.pause { return .paused(until: pause.until) }
         if buddy.isVisiting { return .visiting }
+        if model.reminders.allSatisfy({ !$0.isEnabled }) { return .nothingOn }
+        if let quiet = model.settings.quietHours.active, quiet.contains(.now, calendar: calendar) {
+            return .quiet(until: quiet.end(after: .now, calendar: calendar))
+        }
+        if let hold { return .waiting(hold) }
         guard let next = scheduler.next, let reminder = model.reminders[next.id] else { return .nothingOn }
         return .next(name: reminder.displayName, date: next.date)
     }

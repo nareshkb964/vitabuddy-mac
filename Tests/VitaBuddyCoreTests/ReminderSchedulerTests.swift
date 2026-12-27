@@ -193,4 +193,46 @@ final class ReminderSchedulerTests: XCTestCase {
         XCTAssertFalse(scheduler.isPaused)
         XCTAssertEqual(scheduler.next, .init(id: water.id, date: after(660)))
     }
+
+    // MARK: - Cut short by a call
+
+    func testInterruptedReminderIsStillDue() {
+        scheduler.visitStarted(water.id)
+        scheduler.visitInterrupted(now: after(70))
+        XCTAssertEqual(scheduler.next, .init(id: water.id, date: after(70)))
+        XCTAssertEqual(scheduler.due(now: after(75)), water.id)
+    }
+
+    // MARK: - Quiet hours
+
+    func testQuietHoursSkipRemindersAndThenStartAfresh() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
+        let midnight = calendar.startOfDay(for: start)
+        func at(_ hour: Double) -> Date { midnight.addingTimeInterval(hour * 3600) }
+        let night = DayWindow(days: Schedule.everyDay, start: 22 * 60, end: 7 * 60)
+        var times = Schedule(mode: .times)
+        times.times = [6 * 60, 23 * 60]
+        let hourly = ReminderScheduler.Item(id: water.id, schedule: Schedule(), quiet: night)
+        let medicine = ReminderScheduler.Item(id: stretch.id, schedule: times)
+
+        scheduler = ReminderScheduler(calendar: calendar)
+        scheduler.update([hourly, medicine], now: at(21.5))
+        // Only the one without quiet hours comes at night.
+        XCTAssertEqual(scheduler.next, .init(id: medicine.id, date: at(23)))
+        scheduler.update([hourly], now: at(21.5))
+        XCTAssertEqual(scheduler.wakeDate, at(32))
+
+        // Set times that always fall in quiet hours never come.
+        scheduler.update([.init(id: stretch.id, schedule: times, quiet: night)], now: at(12))
+        XCTAssertNil(scheduler.next)
+
+        // One held up by a call until quiet hours is skipped too, and so is "later".
+        scheduler.update([hourly], now: at(20))
+        XCTAssertNil(scheduler.due(now: at(22.5)))
+        XCTAssertEqual(scheduler.wakeDate, at(32))
+        scheduler.visitStarted(water.id)
+        scheduler.visitEnded(now: at(21.9), snooze: 600)
+        XCTAssertEqual(scheduler.wakeDate, at(32))
+    }
 }

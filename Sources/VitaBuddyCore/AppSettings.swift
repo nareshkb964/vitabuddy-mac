@@ -87,7 +87,7 @@ public enum StopPosition: String, Codable, CaseIterable, Sendable {
     case right
 }
 
-/// Choices about the character that apply to the whole app.
+/// Choices that apply to the whole app.
 public struct AppSettings: Codable, Equatable, Sendable {
     public var character = CharacterKind.drip
     public var size = CharacterSize.medium
@@ -96,6 +96,11 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var enterFrom = EdgeChoice.right
     public var leaveToward = EdgeChoice.right
     public var stopAt = StopPosition.right
+    public var quietHours = QuietHours()
+    public var waitsForCamera = true
+    public var waitsForMicrophone = true
+    /// Also covers a locked screen.
+    public var waitsWhenAway = true
 
     public init() {}
 
@@ -109,5 +114,9 @@ public struct AppSettings: Codable, Equatable, Sendable {
         enterFrom = values.lenient(.enterFrom) ?? enterFrom
         leaveToward = values.lenient(.leaveToward) ?? leaveToward
         stopAt = values.lenient(.stopAt) ?? stopAt
+        quietHours = values.lenient(.quietHours) ?? quietHours
+        waitsForCamera = values.lenient(.waitsForCamera) ?? waitsForCamera
+        waitsForMicrophone = values.lenient(.waitsForMicrophone) ?? waitsForMicrophone
+        waitsWhenAway = values.lenient(.waitsWhenAway) ?? waitsWhenAway
     }
 }

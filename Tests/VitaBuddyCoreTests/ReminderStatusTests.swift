@@ -40,5 +40,11 @@ final class ReminderStatusTests: XCTestCase {
         }
         XCTAssertEqual(paused(hours: 1), "Paused until 09:00")
         XCTAssertEqual(paused(hours: 16), "Paused until tomorrow")
+        XCTAssertEqual(
+            ReminderStatus.quiet(until: morning.addingTimeInterval(23 * 3600))
+                .text(now: morning, calendar: calendar, locale: Locale(identifier: "en_GB")),
+            "Quiet until tomorrow at 07:00"
+        )
+        XCTAssertEqual(ReminderStatus.waiting(.camera).text(now: now), "Waiting: camera in use")
     }
 }

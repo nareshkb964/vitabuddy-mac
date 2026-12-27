@@ -52,6 +52,8 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
     public var stopsAtGoal: Bool
     /// Whether the bubble offers "Later".
     public var offersLater: Bool
+    /// Whether to come even during quiet hours, for example for medicine.
+    public var ignoresQuietHours: Bool
     /// Nil follows the character chosen for the whole app.
     public var character: CharacterKind?
 
@@ -70,6 +72,7 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
         dailyGoal: Int = 0,
         stopsAtGoal: Bool = true,
         offersLater: Bool = true,
+        ignoresQuietHours: Bool = false,
         character: CharacterKind? = nil
     ) {
         self.id = id
@@ -86,6 +89,7 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
         self.dailyGoal = max(dailyGoal, 0)
         self.stopsAtGoal = stopsAtGoal
         self.offersLater = offersLater
+        self.ignoresQuietHours = ignoresQuietHours
         self.character = character
     }
 
@@ -108,6 +112,7 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
         dailyGoal = max(values.lenient(.dailyGoal) ?? dailyGoal, 0)
         stopsAtGoal = values.lenient(.stopsAtGoal) ?? stopsAtGoal
         offersLater = values.lenient(.offersLater) ?? offersLater
+        ignoresQuietHours = values.lenient(.ignoresQuietHours) ?? ignoresQuietHours
         character = values.lenient(.character)
         schedule = values.lenient(.schedule) ?? schedule
 

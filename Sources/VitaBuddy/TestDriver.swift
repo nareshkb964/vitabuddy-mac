@@ -12,7 +12,8 @@
     ///   submenus, as in `Water>Remind Me Now`.
     /// - `--e2e-steps <steps>`: works the settings window. Steps are split by `;`:
     ///   `menu:<title>`, `tab:<title>`, `press:<id or label>`, `type:<id>=<text>`,
-    ///   `choose:<id>=<item>` for a pop-up menu, `slide:<id>=<0 to 1>`, `capture:<file>`, `wait:<seconds>`.
+    ///   `choose:<id>=<item>` for a pop-up menu, `slide:<id>=<0 to 1>`, `capture:<file>`, `wait:<seconds>`,
+    ///   `around:<camera, microphone, locked, away or none>`.
     @MainActor
     final class TestDriver {
         private let buddy: BuddyController
@@ -64,6 +65,7 @@
                 case "slide":
                     let pair = parts[1].split(separator: "=", maxSplits: 1).map(String.init)
                     slide(pair[0], to: Double(pair[1]) ?? 0)
+                case "around": Surroundings.simulated = Set([Hold(rawValue: parts[1])].compactMap(\.self))
                 case "tab": openTab(parts[1])
                 case "wait": try? await Task.sleep(for: .seconds(Double(parts[1]) ?? 1))
                 case "capture": capture(to: parts[1])
