@@ -31,3 +31,37 @@ Lets start with the p0, I will review it then commit and push then will start on
 ```text
 lets commit and push the p0
 ```
+
+## 3. 2026-12-27: plan P1
+
+```text
+great, now lets plan p1, will have the app option like 
+Reminders: 
+
+* user can CRED the reminders
+* user can edit the reminder options, question sub line,  response mode(yes/no), replies and button labels 
+* user can select the frequency, daily goal
+
+Character:
+
+* user can have different-2 characters
+* preview, size, animated or not
+* entering from(left, right), bottom, top, random) leave toward (left 
+* stops at 
+* preview charactor
+
+
+lets plan the p1 first and see what we can add remove give me the plan first then will start
+```
+
+## 4. 2026-12-27: approve the P1 plan
+
+```text
+approved, lets start on p1, as p0 is already reviewed and merged
+```
+
+## 5. 2026-12-27: approve P1 step 1, start step 2
+
+```text
+Open it, start step 2
+```

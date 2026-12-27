@@ -2,6 +2,12 @@
 
 Newest first. Add an entry when a choice would surprise the next person.
 
+## 2026-12-27: P1 step 1
+
+- **Waiting reminders have no queue of their own.** Keeping the past due date gives the right order for free, and nothing can get out of step.
+- **Drip waits 5 seconds between visits.** Otherwise it would turn around at the screen edge.
+- **Reminders are JSON in user defaults.** The list is small, and the tests can use a separate store.
+
 ## 2026-12-27: P0
 
 - **Native Swift, no dependencies.** The app runs all day, so it should be small and light, and it needs close control of windows.
@@ -10,5 +16,5 @@ Newest first. Add an entry when a choice would surprise the next person.
 - **The visit logic has no clock.** Tests run a whole visit in no time.
 - **E2e tests drive the app from inside.** Driving it from outside needs Accessibility permission on every machine.
 - **Drip leaves after 2 minutes without an answer.** Otherwise it would stand there all night on an empty desk. This was not in the original request.
-- **The interval counts from when Drip leaves.** Two visits can never come back to back.
+- **The interval counts from when Drip leaves.** A slow answer never eats into the next interval.
 - **`AGENTS.md`, not `agent.md`.** Many AI editors look for that exact name. `CLAUDE.md` and `GEMINI.md` point to it.
