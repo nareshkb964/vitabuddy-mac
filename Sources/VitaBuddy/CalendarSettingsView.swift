@@ -43,6 +43,9 @@ struct CalendarSettingsView: View {
             meetings
             days
             others
+            Section("Sound") {
+                SoundRows(standard: model.settings.sound, sound: settings.sound, tone: settings.tone)
+            }
             calendars
         }
         .formStyle(.grouped)
@@ -156,6 +159,8 @@ struct CalendarSettingsView: View {
     private var sample: Reminder {
         let alert = CalendarAlert.sample(minutes: model.settings.calendar.firstLead, now: .now)
         var reminder = alert.reminder(now: .now)
+        reminder.sound = model.settings.calendar.sound
+        reminder.tone = model.settings.calendar.tone
         // The link would talk about ten minutes here.
         reminder.offersLater = false
         return reminder

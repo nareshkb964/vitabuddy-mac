@@ -26,8 +26,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         buddy: buddy,
         options: options
     )
+    private let sounds = SoundPlayer()
     private lazy var statusItem = StatusItemController(actions: self)
-    private lazy var settingsWindow = SettingsWindowController(model: model) { [weak self] in
+    private lazy var settingsWindow = SettingsWindowController(model: model, sounds: sounds) { [weak self] in
         self?.summon(for: $0, purpose: .trial)
     }
     private var timer: Timer?
@@ -53,6 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let self else { return }
             save { try store.save(model.settings) }
             agenda.settingsChanged()
+            if model.settings.sound.isMuted { sounds.stop() }
             // Quiet hours may have changed.
             reschedule()
             agenda.refresh()
@@ -130,6 +132,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func phaseChanged(to phase: Phase) {
+        sounds.phaseChanged(
+            to: phase,
+            scene: buddy.model.scene,
+            settings: model.settings.sound
+        )
         switch phase {
         case .walkingIn:
             outcome = nil
@@ -352,6 +359,7 @@ extension AppDelegate: StatusItemActions {
                 "\($0.shortTitle) at \($0.start.formatted(date: .omitted, time: .shortened))"
             },
             isPaused: scheduler.isPaused,
+            isMuted: model.settings.sound.isMuted,
             isVisiting: buddy.isVisiting,
             reminders: model.reminders,
             progress: model.reminders.reduce(into: [:]) { $0[$1.id] = $1.progress(count: count($1)) },
@@ -373,6 +381,10 @@ extension AppDelegate: StatusItemActions {
         scheduler.resume(now: .now)
         savePause()
         refresh()
+    }
+
+    func setMuted(_ isMuted: Bool) {
+        model.settings.sound.isMuted = isMuted
     }
 
     private func savePause() {

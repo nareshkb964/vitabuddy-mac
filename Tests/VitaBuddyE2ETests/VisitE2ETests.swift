@@ -54,7 +54,7 @@ final class VisitE2ETests: XCTestCase {
         XCTAssertTrue(
             lines.contains {
                 $0.hasSuffix(
-                    "|Remind Me Now|Pause Reminders|Water (0 of 8)|History…|Settings…|Quit VitaBuddy"
+                    "|Remind Me Now|Pause Reminders|Mute Sounds|Water (0 of 8)|History…|Settings…|Quit VitaBuddy"
                 )
             },
             "\(lines)"
@@ -134,7 +134,7 @@ final class VisitE2ETests: XCTestCase {
         quit()
         try launch(["--interval", "0.5", "--e2e-steps", "wait:2;menu:Resume Reminders"])
         waitFor(
-            "menu Paused until tomorrow|Remind Me Now|Resume Reminders|Water (0 of 8)|History…|Settings…|Quit VitaBuddy"
+            "menu Paused until tomorrow|Remind Me Now|Resume Reminders|Mute Sounds|Water (0 of 8)|History…|Settings…|Quit VitaBuddy"
         )
         XCTAssertFalse(lines.contains { $0.hasPrefix("phase") }, "\(lines)")
         waitFor("phase walkingIn")
@@ -312,16 +312,56 @@ final class VisitE2ETests: XCTestCase {
         assertNothingMissing()
     }
 
+    // MARK: - Sound
+
+    private var heard: [String] { lines.filter { $0.hasPrefix("tone ") || $0.hasPrefix("says ") } }
+
+    func testTonesAreHeardDuringAVisit() throws {
+        try launch([
+            "--e2e-answer", "yes",
+            "--e2e-steps",
+            "menu:Settings…;tab:Sound;choose:default-tone-menu=Ping;press:answer-tones;menu:Remind Me Now",
+        ])
+        waitFor("tone ping", "tone ping", "phase walkingIn", "clicked yes", "tone hero", "phase hidden")
+        assertNothingMissing()
+    }
+
+    func testMuteFromTheMenuIsRemembered() throws {
+        try launch(["--e2e-steps", "menu:Mute Sounds;menu:Remind Me Now;wait:2"])
+        waitFor("phase asking", "steps done")
+        XCTAssertEqual(heard, [])
+
+        quit()
+        try launch(["--e2e-steps", "menu:Remind Me Now;wait:2"])
+        waitFor("phase asking", "steps done")
+        XCTAssertEqual(heard, [])
+    }
+
+    func testNoSoundDuringACall() throws {
+        try launch(["--e2e-steps", "around:microphone;menu:Remind Me Now;wait:2"])
+        waitFor("phase asking", "steps done")
+        XCTAssertEqual(heard, [])
+    }
+
+    func testAReminderHasItsOwnSound() throws {
+        try launch([
+            "--e2e-steps", "menu:Settings…;choose:sound-menu=Silent;menu:Remind Me Now;wait:2",
+        ])
+        waitFor("phase asking", "steps done")
+        assertNothingMissing()
+        XCTAssertEqual(heard, [])
+    }
+
     // MARK: - Settings window
 
     func testWindowStaysTheSameOnEveryTab() throws {
         try launch([
             "--e2e-steps",
-            "menu:Settings…;tab:Character;tab:Calendar;tab:Quiet Time;tab:History;tab:General;tab:Reminders;wait:0.5",
+            "menu:Settings…;tab:Character;tab:Sound;tab:Calendar;tab:Quiet Time;tab:History;tab:General;tab:Reminders;wait:0.5",
         ])
         waitFor("opened General", "opened Reminders", "steps done")
         let frames = lines.filter { $0.hasPrefix("window ") }
-        XCTAssertEqual(frames.count, 6, "\(lines)")
+        XCTAssertEqual(frames.count, 7, "\(lines)")
         XCTAssertEqual(Set(frames).count, 1, "\(frames)")
     }
 
@@ -337,7 +377,7 @@ final class VisitE2ETests: XCTestCase {
         quit()
         try launch(["--e2e-menu", "Yoga>Remind Me Every>25 minutes"])
         waitFor(
-            "menu Yoga in 25 minutes|Remind Me Now|Pause Reminders|Water (0 of 8)|Yoga (0 of 4)|History…|Settings…"
+            "menu Yoga in 25 minutes|Remind Me Now|Pause Reminders|Mute Sounds|Water (0 of 8)|Yoga (0 of 4)|History…|Settings…"
                 + "|Quit VitaBuddy"
         )
         assertNothingMissing()
@@ -405,7 +445,7 @@ final class VisitE2ETests: XCTestCase {
         waitFor("steps done")
         XCTAssertTrue(
             lines.contains(
-                "menu No reminders are on|Remind Me Now|Pause Reminders|History…|Settings…|Quit VitaBuddy"
+                "menu No reminders are on|Remind Me Now|Pause Reminders|Mute Sounds|History…|Settings…|Quit VitaBuddy"
             ),
             "\(lines)"
         )

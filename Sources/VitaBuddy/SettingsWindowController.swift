@@ -11,7 +11,7 @@ final class SettingsWindowController {
     private let panes = PanesController()
 
     /// - Parameter onTry: shows a reminder on screen without counting it.
-    init(model: AppModel, onTry: @escaping (Reminder) -> Void) {
+    init(model: AppModel, sounds: SoundPlayer, onTry: @escaping (Reminder) -> Void) {
         panes.tabStyle = .toolbar
         panes.add(
             "Reminders",
@@ -22,6 +22,11 @@ final class SettingsWindowController {
             "Character",
             symbol: "face.smiling",
             CharacterSettings(model: model, onTry: onTry)
+        )
+        panes.add(
+            "Sound",
+            symbol: "speaker.wave.2",
+            SoundSettingsView(model: model, sounds: sounds)
         )
         panes.add(
             "Calendar",

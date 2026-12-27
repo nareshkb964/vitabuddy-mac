@@ -6,6 +6,7 @@ struct MenuState {
     /// "Design review at 15:00", if there is one today.
     var meeting: String?
     var isPaused: Bool
+    var isMuted: Bool
     var isVisiting: Bool
     var reminders: [Reminder]
     /// "3 of 8" for each reminder with a goal.
@@ -19,6 +20,7 @@ protocol StatusItemActions: AnyObject {
     func remindNow(_ id: UUID)
     func pause(_ choice: PauseChoice)
     func resume()
+    func setMuted(_ isMuted: Bool)
     func setInterval(_ id: UUID, minutes: Int)
     func setEnabled(_ id: UUID, _ isEnabled: Bool)
     func openHistory()
@@ -83,6 +85,9 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             pause.submenu = choices
             menu.addItem(pause)
         }
+        let mute = ActionItem("Mute Sounds") { actions.setMuted(!state.isMuted) }
+        mute.state = state.isMuted ? .on : .off
+        menu.addItem(mute)
         menu.addItem(.separator())
 
         for reminder in state.reminders {

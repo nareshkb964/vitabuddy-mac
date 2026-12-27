@@ -18,6 +18,9 @@ struct ReminderEditor: View {
                 when
                 goal
                 answers
+                Section("Sound") {
+                    SoundRows(standard: settings.sound, sound: $reminder.sound, tone: $reminder.tone)
+                }
                 extras
             }
             .formStyle(.grouped)

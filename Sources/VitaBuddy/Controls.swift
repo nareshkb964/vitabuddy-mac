@@ -84,7 +84,7 @@ private struct SliderRow<Content: View>: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Text(title).frame(width: 48, alignment: .leading).accessibilityHidden(true)
+            Text(title).frame(width: 52, alignment: .leading).accessibilityHidden(true)
             content
         }
     }
@@ -105,6 +105,48 @@ struct MinutesRow: View {
             StepSlider(title: title, range: sliderRange, step: step, id: id, value: $minutes)
             NumberField(title: "\(title), minutes", range: range, id: id, value: $minutes)
             Text(unit).foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// A slider for a percentage, with its value.
+struct PercentRow: View {
+    let title: String
+    let id: String
+    let range: ClosedRange<Int>
+    @Binding var value: Int
+
+    var body: some View {
+        SliderRow(title: title) {
+            StepSlider(title: title, range: range, step: 5, id: id, value: $value)
+            Text("\(value)%")
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .frame(width: 44, alignment: .trailing)
+        }
+    }
+}
+
+/// The sound of one kind of reminder. Default follows the Sound tab.
+struct SoundRows: View {
+    let standard: SoundSettings
+    @Binding var sound: SoundStyle?
+    @Binding var tone: Tone?
+
+    var body: some View {
+        Picker("Sound", selection: $sound) {
+            Text("Default (\(standard.style.title))").tag(SoundStyle?.none)
+            Divider()
+            ForEach(SoundStyle.allCases, id: \.self) { Text($0.title).tag(SoundStyle?.some($0)) }
+        }
+        .accessibilityIdentifier("sound-menu")
+        if (sound ?? standard.style).hasTone {
+            Picker("Tone", selection: $tone) {
+                Text("Default (\(standard.tone.title))").tag(Tone?.none)
+                Divider()
+                ForEach(Tone.allCases, id: \.self) { Text($0.title).tag(Tone?.some($0)) }
+            }
+            .accessibilityIdentifier("tone-menu")
         }
     }
 }

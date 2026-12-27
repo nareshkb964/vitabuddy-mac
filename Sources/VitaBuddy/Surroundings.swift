@@ -15,6 +15,12 @@ enum Surroundings {
         static var simulated: Set<Hold>?
     #endif
 
+    /// Others may see the screen, and hear this Mac.
+    static var isInCall: Bool { isActive(.camera) || isActive(.microphone) }
+
+    /// The app's own sound makes a headset look busy until about then.
+    static var ownSoundEnds = Date.distantPast
+
     static func isActive(_ hold: Hold) -> Bool {
         #if DEBUG
             if let simulated { return simulated.contains(hold) }
@@ -59,7 +65,7 @@ enum Surroundings {
     /// Whether an app is listening to this device, rather than playing through it.
     private static func isRecording(from device: AudioObjectID) -> Bool {
         // Older systems cannot tell. Then it is better to wait than to interrupt.
-        guard #available(macOS 14.4, *) else { return true }
+        guard #available(macOS 14.4, *) else { return Date.now > ownSoundEnds }
         return audioList(system, kAudioHardwarePropertyProcessObjectList).contains { process in
             audioFlag(process, kAudioProcessPropertyIsRunningInput)
                 && audioList(process, kAudioProcessPropertyDevices, kAudioObjectPropertyScopeInput)

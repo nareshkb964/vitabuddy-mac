@@ -58,6 +58,9 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
     public var ignoresQuietHours: Bool
     /// Nil follows the character chosen for the whole app.
     public var character: CharacterKind?
+    /// Nil follows the sound chosen for the whole app.
+    public var sound: SoundStyle?
+    public var tone: Tone?
 
     public init(
         id: UUID = UUID(),
@@ -75,7 +78,9 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
         stopsAtGoal: Bool = true,
         offersLater: Bool = true,
         ignoresQuietHours: Bool = false,
-        character: CharacterKind? = nil
+        character: CharacterKind? = nil,
+        sound: SoundStyle? = nil,
+        tone: Tone? = nil
     ) {
         self.id = id
         self.name = name
@@ -93,6 +98,8 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
         self.offersLater = offersLater
         self.ignoresQuietHours = ignoresQuietHours
         self.character = character
+        self.sound = sound
+        self.tone = tone
     }
 
     /// Only the name and question are required, so data saved by an older
@@ -116,6 +123,8 @@ public struct Reminder: Codable, Identifiable, Equatable, Sendable {
         offersLater = values.lenient(.offersLater) ?? offersLater
         ignoresQuietHours = values.lenient(.ignoresQuietHours) ?? ignoresQuietHours
         character = values.lenient(.character)
+        sound = values.lenient(.sound)
+        tone = values.lenient(.tone)
         schedule = values.lenient(.schedule) ?? schedule
 
         // Before schedules, the interval was stored on the reminder itself.
