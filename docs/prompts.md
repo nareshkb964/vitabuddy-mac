@@ -77,3 +77,11 @@ in p1 step2 do the few improvements, the UI looks ok but the UX is very bad from
 ```text
 I need change in input fields, it must be like mac application style. i need this app to be follow apple design language
 ```
+
+## 8. 2026-12-27: fields like the picture, and sliders for time
+
+The picture showed Name, Question and Sub-line, each with a white, softly rounded box that starts right after the label and fills the row.
+
+```text
+I need this kind of input with sliders to adjust time
+```

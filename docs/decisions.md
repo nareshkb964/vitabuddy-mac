@@ -7,8 +7,9 @@ Newest first. Add an entry when a choice would surprise the next person.
 The owner asked for input fields like other Mac apps, and for Apple's design language. These entries replace the ones about chips, boxes and the segmented tabs below.
 
 - **Standard controls instead of our own chips and boxes.** They look right in every macOS version and with every accent colour, and work with the keyboard and VoiceOver.
-- **A pop-up menu with a Custom item for numbers.** It is what a Mac user expects, and 60 to 120 minutes is still one choice.
-- **Text fields keep their border.** System Settings often hides it, but the owner found borderless fields hard to recognise.
+- **Text fields follow a picture from the owner:** a white box with soft corners that starts right after its label. It is the one control we draw ourselves.
+- **Sliders for every time, always with a field beside them.** The owner asked for sliders. They are quick but coarse, so the field sets the exact minute.
+- **The interval slider stops at 4 hours.** A longer range would make the common values hard to hit. The field takes up to 24 hours.
 - **Toolbar panes from `NSTabViewController`.** AppKit gives the standard look, and the window takes each pane's size, so it cannot be resized by hand.
 - **The e2e tests open each pop-up menu for real.** SwiftUI fills a menu only when it opens.
 

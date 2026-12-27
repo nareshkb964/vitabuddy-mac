@@ -61,16 +61,19 @@ struct ReminderEditor: View {
 
     private var texts: some View {
         Section("Message") {
-            field("Name", $reminder.name, .name, Reminder.Limit.name, "name", blank: "Reminder")
-            field(
-                "Question",
-                $reminder.question,
-                .question,
-                Reminder.Limit.question,
-                "question",
-                blank: reminder.displayName
-            )
-            field("Subtitle", $reminder.detail, .detail, Reminder.Limit.detail, "detail", blank: "None")
+            // One row for all, so no lines are drawn between them.
+            VStack(spacing: 12) {
+                field("Name", $reminder.name, .name, Reminder.Limit.name, "name", blank: "Reminder")
+                field(
+                    "Question",
+                    $reminder.question,
+                    .question,
+                    Reminder.Limit.question,
+                    "question",
+                    blank: reminder.displayName
+                )
+                field("Sub-line", $reminder.detail, .detail, Reminder.Limit.detail, "detail", blank: "None")
+            }
         }
     }
 
@@ -84,15 +87,7 @@ struct ReminderEditor: View {
 
             switch reminder.schedule.mode {
             case .interval:
-                NumberRows(
-                    title: "Every",
-                    choices: Reminder.intervalChoices.map { ($0, Schedule.text(minutes: $0)) },
-                    range: Reminder.intervalRange,
-                    step: 5,
-                    unit: "minutes",
-                    id: "interval",
-                    value: $reminder.schedule.intervalMinutes
-                )
+                IntervalRow(minutes: $reminder.schedule.intervalMinutes)
             case .times:
                 ForEach(reminder.schedule.times.indices, id: \.self) { index in
                     HStack {
@@ -150,9 +145,11 @@ struct ReminderEditor: View {
                 Text("Single Button").tag(ResponseMode.single)
             }
             .accessibilityIdentifier("buttons-menu")
-            answer(.yes, label: $reminder.yesLabel, reply: $reminder.yesReply)
-            if reminder.responseMode == .yesNo {
-                answer(.no, label: $reminder.noLabel, reply: $reminder.noReply)
+            VStack(spacing: 12) {
+                answer(.yes, label: $reminder.yesLabel, reply: $reminder.yesReply)
+                if reminder.responseMode == .yesNo {
+                    answer(.no, label: $reminder.noLabel, reply: $reminder.noReply)
+                }
             }
             Toggle("Offer “Ask me in 10 minutes”", isOn: $reminder.offersLater)
         }

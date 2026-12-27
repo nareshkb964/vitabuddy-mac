@@ -56,6 +56,8 @@ enum Theme {
 
     /// Follows the accent colour the user chose in System Settings.
     static let selection = Color(nsColor: .controlAccentColor)
+    static let field = Color(nsColor: .textBackgroundColor)
+    static let fieldBorder = Color(nsColor: .separatorColor)
     static let list = Color(nsColor: .controlBackgroundColor)
     static let listBorder = Color(nsColor: .separatorColor)
 

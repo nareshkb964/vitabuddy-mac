@@ -12,7 +12,7 @@
     ///   submenus, as in `Water>Remind Me Now`.
     /// - `--e2e-steps <steps>`: works the settings window. Steps are split by `;`:
     ///   `menu:<title>`, `tab:<title>`, `press:<id or label>`, `type:<id>=<text>`,
-    ///   `choose:<id>=<item>` for a pop-up menu, `capture:<file>`, `wait:<seconds>`.
+    ///   `choose:<id>=<item>` for a pop-up menu, `slide:<id>=<0 to 1>`, `capture:<file>`, `wait:<seconds>`.
     @MainActor
     final class TestDriver {
         private let buddy: BuddyController
@@ -61,6 +61,9 @@
                 case "choose":
                     let pair = parts[1].split(separator: "=", maxSplits: 1).map(String.init)
                     choose(pair[1], from: pair[0])
+                case "slide":
+                    let pair = parts[1].split(separator: "=", maxSplits: 1).map(String.init)
+                    slide(pair[0], to: Double(pair[1]) ?? 0)
                 case "tab": openTab(parts[1])
                 case "wait": try? await Task.sleep(for: .seconds(Double(parts[1]) ?? 1))
                 case "capture": capture(to: parts[1])
@@ -118,6 +121,16 @@
             else { return write("missing item \(title) in \(popUp.itemTitles)") }
             menu.performActionForItem(at: index)
             write("chose \(title)")
+        }
+
+        /// Moves a slider's knob, where 0 is the left end and 1 the right end.
+        private func slide(_ name: String, to position: Double) {
+            guard let object = element(name) else { return }
+            guard let slider = (object as? NSCell)?.controlView as? NSSlider ?? object as? NSSlider
+            else { return write("missing slider \(name), found \(object.className)") }
+            slider.doubleValue = slider.minValue + position * (slider.maxValue - slider.minValue)
+            slider.sendAction(slider.action, to: slider.target)
+            write("slid \(name)")
         }
 
         private func openTab(_ title: String) {

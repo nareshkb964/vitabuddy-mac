@@ -44,11 +44,12 @@ Only the characters and their bubble have a style of their own. Everything else 
 | --- | --- |
 | Panes | Icons in the toolbar. The window takes the open pane's name and size |
 | Rows | A grouped form, with the label on the left and the control on the right |
-| Text | A bordered text field, all the same width. Grey text shows what an empty field means |
+| Text | The label, then a box that fills the rest of the row: 26 pt high, 6 pt corners, `textBackgroundColor`, a thin `separatorColor` border, and a 2 pt accent ring while typing. No lines between fields. Grey text shows what an empty field means |
 | One of several choices | A pop-up menu |
-| A number | A pop-up menu of common values, with **Custom** showing a field and stepper. Never a stepper alone |
+| Time between visits | A slider in steps of 5 minutes up to 4 hours, and a field for any other number |
+| Daily goal | A pop-up menu of common values, with **Custom** showing a field and stepper |
 | Days | A pop-up menu, with **Custom** showing one button per day |
-| A time | A time field with a stepper |
+| A time of day | A slider in steps of 15 minutes, and a time field for the exact minute |
 | On or off | A switch |
 | The list | A bordered list with **+** and **−** below it |
 | Choosing a character | Pictures with a ring in the accent colour, as for Appearance in System Settings |

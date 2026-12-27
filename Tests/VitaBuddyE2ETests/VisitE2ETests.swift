@@ -123,7 +123,7 @@ final class VisitE2ETests: XCTestCase {
     func testAddedReminderIsEditedAndRemembered() throws {
         try launch([
             "--e2e-steps",
-            "menu:Settings…;choose:add-reminder=New Reminder;type:name=Yoga;choose:interval-menu=Custom;"
+            "menu:Settings…;choose:add-reminder=New Reminder;type:name=Yoga;"
                 + "type:interval=25;choose:goal-menu=4 times a day",
         ])
         waitFor("typed name", "typed interval", "chose 4 times a day", "steps done")
@@ -138,8 +138,8 @@ final class VisitE2ETests: XCTestCase {
         assertNothingMissing()
     }
 
-    func testPopUpMenuChangesTheInterval() throws {
-        try launch(["--e2e-steps", "menu:Settings…;choose:interval-menu=2 hours;menu:Settings…"])
+    func testSliderChangesTheInterval() throws {
+        try launch(["--e2e-steps", "menu:Settings…;slide:interval-slider=0.49;menu:Settings…"])
         waitFor("steps done")
         XCTAssertTrue(lines.contains { $0.hasPrefix("menu Water in 120 minutes|") }, "\(lines)")
         assertNothingMissing()
@@ -165,11 +165,12 @@ final class VisitE2ETests: XCTestCase {
     func testSetTimesAndSingleDays() throws {
         try launch([
             "--e2e-steps",
-            "menu:Settings…;choose:schedule-menu=At Set Times;press:add-time;choose:days-menu=Weekdays;"
+            "menu:Settings…;choose:schedule-menu=At Set Times;press:add-time;slide:time-1-slider=0.63;"
+                + "choose:days-menu=Weekdays;"
                 + "choose:days-menu=Custom;press:day-2;press:day-3;press:day-4;press:day-5;press:day-6;"
                 + "wait:0.5;menu:Settings…",
         ])
-        waitFor("chose Custom", "pressed day-6", "steps done")
+        waitFor("slid time-1-slider", "chose Custom", "pressed day-6", "steps done")
         // No day is left, so nothing can come.
         XCTAssertTrue(lines.last { $0.hasPrefix("menu") }?.contains("Water in") == false, "\(lines)")
         assertNothingMissing()

@@ -32,7 +32,7 @@ Debug builds only; release builds ignore them.
 | `--e2e-log <file>` | Writes one line per event |
 | `--e2e-answer yes`, `no` or `later` | Clicks that button. Needs `--e2e-log` |
 | `--e2e-menu <title>` | Picks a menu item after launch, such as `Water>Remind Me Now`. Needs `--e2e-log` |
-| `--e2e-steps <steps>` | Works the settings window. Steps are split by `;`: `menu:<title>`, `tab:<title>`, `press:<id or label>`, `choose:<id>=<item>` for a pop-up menu, `type:<id>=<text>`, `wait:<seconds>`, `capture:<file>`. Needs `--e2e-log` |
+| `--e2e-steps <steps>` | Works the settings window. Steps are split by `;`: `menu:<title>`, `tab:<title>`, `press:<id or label>`, `choose:<id>=<item>` for a pop-up menu, `slide:<id>=<0 to 1>` for a slider, `type:<id>=<text>`, `wait:<seconds>`, `capture:<file>`. Needs `--e2e-log` |
 | `--night` | Runs in night mode, whatever the system setting |
 | `--snapshots <folder>` | Saves every character in every phase as `day.png` and `night.png`, then quits |
 

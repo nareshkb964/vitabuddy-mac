@@ -1,10 +1,27 @@
 import SwiftUI
 import VitaBuddyCore
 
-/// Fields in a settings form line up at this width, on the trailing side.
-private let fieldWidth: CGFloat = 270
+/// The look of every field: a white box with soft corners and a thin border.
+private struct FieldBox: ViewModifier {
+    let isFocused: Bool
 
-/// A standard text field with its label on the left.
+    func body(content: Content) -> some View {
+        content
+            .textFieldStyle(.plain)
+            .padding(.horizontal, 7)
+            .frame(height: 26)
+            .background(Theme.field, in: .rect(cornerRadius: 6))
+            .overlay {
+                RoundedRectangle(cornerRadius: 6)
+                    .strokeBorder(
+                        isFocused ? Theme.selection : Theme.fieldBorder,
+                        lineWidth: isFocused ? 2 : 1
+                    )
+            }
+    }
+}
+
+/// A label with a text field next to it that fills the rest of the row.
 struct TextRow<Focus: Hashable>: View {
     let title: String
     /// Grey text that shows what happens when the field is empty.
@@ -16,17 +33,72 @@ struct TextRow<Focus: Hashable>: View {
     let equals: Focus
 
     var body: some View {
-        LabeledContent(title) {
+        HStack(spacing: 8) {
+            Text(title).accessibilityHidden(true)
             TextField(title, text: $text, prompt: Text(blank))
                 .labelsHidden()
-                .textFieldStyle(.roundedBorder)
                 .multilineTextAlignment(.leading)
-                .frame(width: fieldWidth)
                 .focused(focus, equals: equals)
                 .accessibilityIdentifier(id)
+                .modifier(FieldBox(isFocused: focus.wrappedValue == equals))
                 .onChange(of: text) { _, new in
                     if new.count > limit { text = String(new.prefix(limit)) }
                 }
+        }
+        // The label and the edge of the box work too, not only the text.
+        .contentShape(.rect)
+        .onTapGesture { focus.wrappedValue = equals }
+    }
+}
+
+/// A slider for whole numbers that moves in steps. It has no tick marks,
+/// because there would be too many of them.
+private struct StepSlider: View {
+    let title: String
+    let range: ClosedRange<Int>
+    let step: Int
+    let id: String
+    @Binding var value: Int
+
+    var body: some View {
+        Slider(value: position, in: Double(range.lowerBound)...Double(range.upperBound)) { Text(title) }
+            .labelsHidden()
+            .accessibilityIdentifier("\(id)-slider")
+    }
+
+    private var position: Binding<Double> {
+        Binding {
+            // The field next to it accepts more than the slider can show.
+            Double(min(max(value, range.lowerBound), range.upperBound))
+        } set: {
+            value = Int(($0 / Double(step)).rounded()) * step
+        }
+    }
+}
+
+/// A label, then a slider that fills the row. Labels share a width, so sliders
+/// in rows below each other line up.
+private struct SliderRow<Content: View>: View {
+    let title: String
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Text(title).frame(width: 46, alignment: .leading).accessibilityHidden(true)
+            content
+        }
+    }
+}
+
+/// Minutes between two visits: a slider for common values, and a field for any.
+struct IntervalRow: View {
+    @Binding var minutes: Int
+
+    var body: some View {
+        SliderRow(title: "Every") {
+            StepSlider(title: "Every", range: 5...240, step: 5, id: "interval", value: $minutes)
+            NumberField(title: "Minutes", range: Reminder.intervalRange, id: "interval", value: $minutes)
+            Text("minutes").foregroundStyle(.secondary)
         }
     }
 }
@@ -85,12 +157,12 @@ private struct NumberField: View {
     var body: some View {
         TextField(title, text: $text)
             .labelsHidden()
-            .textFieldStyle(.roundedBorder)
             .multilineTextAlignment(.trailing)
             .monospacedDigit()
-            .frame(width: 56)
             .focused($isFocused)
             .accessibilityIdentifier(id)
+            .modifier(FieldBox(isFocused: isFocused))
+            .frame(width: 56)
             .onAppear { text = String(value) }
             .onChange(of: text) { _, new in
                 if let number = Int(new), range.contains(number) { value = number }
@@ -101,16 +173,22 @@ private struct NumberField: View {
     }
 }
 
-/// A time of day, as minutes after midnight.
+/// A time of day, as minutes after midnight: a slider that moves by a quarter
+/// of an hour, and a field for the exact minute.
 struct TimePicker: View {
     let title: String
     let id: String
     @Binding var minutes: Int
 
     var body: some View {
-        DatePicker(title, selection: date, displayedComponents: .hourAndMinute)
-            .datePickerStyle(.stepperField)
-            .accessibilityIdentifier(id)
+        SliderRow(title: title) {
+            StepSlider(title: title, range: 0...(1440 - 15), step: 15, id: id, value: $minutes)
+            DatePicker(title, selection: date, displayedComponents: .hourAndMinute)
+                .labelsHidden()
+                .datePickerStyle(.stepperField)
+                .fixedSize()
+                .accessibilityIdentifier(id)
+        }
     }
 
     private var date: Binding<Date> {
