@@ -102,6 +102,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         tasks.reload()
     }
 
+    /// Clicking the Dock icon, or opening the app again while it runs.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        openSettings()
+        return false
+    }
+
     private var taskSource: TaskSource {
         #if DEBUG
             if let sample = options.sampleTasks { return SampleTasks(path: sample.path) }

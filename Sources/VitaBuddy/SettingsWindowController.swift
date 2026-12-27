@@ -3,15 +3,20 @@ import SwiftUI
 import VitaBuddyCore
 
 /// A standard Mac settings window: the panes are icons in the toolbar, the
-/// title is the name of the open pane. Every pane has the same size, so the
-/// window stays still when switching.
+/// title is the name of the open pane. The user can resize it or make it full
+/// screen, and it keeps its size when switching panes.
+///
+/// While it is open, VitaBuddy is in the Dock and has a menu bar like any other
+/// app. Otherwise it is only an icon in the menu bar.
 @MainActor
-final class SettingsWindowController {
+final class SettingsWindowController: NSObject, NSWindowDelegate {
     private let window: NSWindow
     private let panes = PanesController()
 
     /// - Parameter onTry: shows a reminder on screen without counting it.
     init(model: AppModel, sounds: SoundPlayer, onTry: @escaping (Reminder) -> Void) {
+        window = NSWindow(contentViewController: panes)
+        super.init()
         panes.tabStyle = .toolbar
         panes.add(
             "Reminders",
@@ -54,8 +59,10 @@ final class SettingsWindowController {
             GeneralSettings()
         )
 
-        window = NSWindow(contentViewController: panes)
-        window.styleMask = [.titled, .closable]
+        window.delegate = self
+        window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
+        window.collectionBehavior = .fullScreenPrimary
+        window.contentMinSize = PanesController.size
         window.toolbarStyle = .preference
         window.isReleasedWhenClosed = false
         window.setContentSize(PanesController.size)
@@ -67,19 +74,24 @@ final class SettingsWindowController {
         if let index = panes.tabViewItems.firstIndex(where: { $0.label == pane }) {
             panes.selectedTabViewItemIndex = index
         }
+        NSApp.setActivationPolicy(.regular)
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        NSApp.setActivationPolicy(.accessory)
     }
 }
 
 private final class PanesController: NSTabViewController {
-    /// What the largest pane, Reminders, needs.
+    /// What the largest pane, Reminders, needs. The window starts at this size
+    /// and never gets smaller.
     static let size = CGSize(width: 1000, height: 640)
 
     func add(_ title: String, symbol: String, _ view: some View) {
         let controller = NSHostingController(rootView: view)
         controller.sizingOptions = []
-        controller.preferredContentSize = Self.size
         controller.title = title
         let item = NSTabViewItem(viewController: controller)
         item.label = title

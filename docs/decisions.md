@@ -2,6 +2,12 @@
 
 Newest first. Add an entry when a choice would surprise the next person.
 
+## 2026-12-27: icons and full screen
+
+- **A bell instead of the drop.** The app started with water, and now reminds of anything. The characters stay as they are, Drip included.
+- **In the Dock only while the window is open.** A window that can be full screen needs a menu bar and a place to return to from other apps. The rest of the day the app stays out of the way.
+- **Full screen is not in the automated tests.** It would take over the owner's screen at every push. Resizing, which uses the same layout, is.
+
 ## 2026-12-27: where the character stops
 
 - **Centre is the middle of the whole screen.** It used to be the middle of the bottom edge, which is now called Bottom.

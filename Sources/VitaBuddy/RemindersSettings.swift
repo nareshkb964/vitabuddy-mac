@@ -135,7 +135,7 @@ struct RemindersSettings: View {
                 .id(selected.id)
         } else {
             ContentUnavailableView {
-                Label("No Reminder Selected", systemImage: "drop")
+                Label("No Reminder Selected", systemImage: "bell")
             } description: {
                 Text("Select a reminder in the list, or add a new one.")
             } actions: {

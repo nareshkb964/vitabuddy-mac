@@ -26,6 +26,8 @@ struct ReminderEditor: View {
             .formStyle(.grouped)
             preview.frame(width: 300)
         }
+        // Keeps the preview beside the form in a wide window.
+        .frame(maxWidth: 1020)
     }
 
     // MARK: - Preview

@@ -179,7 +179,8 @@ struct CharacterView: View {
 
     // MARK: - Face
 
-    private var face: some View {
+    /// The app icon wears it too.
+    var face: some View {
         ZStack {
             HStack(spacing: 22) {
                 eye(isLeft: true)

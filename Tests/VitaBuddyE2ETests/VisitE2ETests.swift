@@ -501,6 +501,28 @@ final class VisitE2ETests: XCTestCase {
         XCTAssertEqual(Set(frames).count, 1, "\(frames)")
     }
 
+    func testResizedWindowKeepsItsSizeOnEveryTab() throws {
+        try launch([
+            "--e2e-steps",
+            "menu:Settings…;size:1200x700;tab:Character;tab:History;tab:General;tab:Reminders;wait:0.5;window:",
+        ])
+        waitFor("state 1200x700 least=1000x640 fullScreen=false dock=true", "steps done")
+        let frames = lines.filter { $0.hasPrefix("window ") }
+        XCTAssertEqual(frames.count, 4, "\(lines)")
+        XCTAssertEqual(Set(frames).count, 1, "\(frames)")
+    }
+
+    func testIsInTheDockOnlyWhileTheWindowIsOpen() throws {
+        try launch(["--e2e-steps", "window:;menu:Settings…;window:;close:;window:;reopen:;window:"])
+        waitFor(
+            "state closed dock=false",
+            "state 1000x640 least=1000x640 fullScreen=false dock=true",
+            "state closed dock=false",
+            "state 1000x640 least=1000x640 fullScreen=false dock=true",
+            "steps done"
+        )
+    }
+
     func testAddedReminderIsEditedAndRemembered() throws {
         try launch([
             "--e2e-steps",
