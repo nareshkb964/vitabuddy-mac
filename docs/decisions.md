@@ -2,6 +2,13 @@
 
 Newest first. Add an entry when a choice would surprise the next person.
 
+## 2026-12-27: P1 step 2
+
+- **No Save button.** Changes apply at once, as in other Mac settings windows.
+- **Blank fields get a stand-in instead of an error.** The user can never get stuck, and the grey text shows what will appear.
+- **No tabs yet.** One tab alone looks odd. They arrive with the Character settings in step 5.
+- **The e2e tests use the app's accessibility tree from inside.** It needs no permission, and it fails if a control loses its label or identifier.
+
 ## 2026-12-27: P1 step 1
 
 - **Waiting reminders have no queue of their own.** Keeping the past due date gives the right order for free, and nothing can get out of step.

@@ -20,6 +20,7 @@ Swift 6, SwiftUI and AppKit, built with Swift Package Manager. There is no Xcode
 | --- | --- |
 | `BuddyDirector` | State machine for one visit |
 | `Reminder` | One reminder: texts, buttons, interval |
+| `ReminderList.swift` | Add, duplicate and delete in the list |
 | `ReminderStore` | Loads and saves the reminders as JSON in user defaults |
 | `ReminderScheduler` | Which reminder is due and when, including taking turns |
 | `WalkPath` | Where the window is during the walk |
@@ -29,8 +30,11 @@ Swift 6, SwiftUI and AppKit, built with Swift Package Manager. There is no Xcode
 
 | Type | Job |
 | --- | --- |
-| `AppDelegate` | Owns the reminders and connects the scheduler, menu and character |
+| `AppDelegate` | Connects the reminders, scheduler, menu and character |
+| `RemindersModel` | The one copy of the reminders. The menu and settings both edit it |
 | `StatusItemController` | Menu-bar icon and menu |
+| `SettingsWindowController`, `RemindersSettings`, `ReminderEditor` | Settings window |
+| `MainMenu` | Hidden menu that makes shortcuts such as copy and paste work |
 | `BuddyController` | Runs a visit at 60 frames per second |
 | `BuddyPanel` | Clear floating window that never takes focus |
 | `BuddyView`, `SpeechBubble`, `CharacterView` | Drawing |
@@ -51,6 +55,10 @@ hidden → walkingIn → asking → reacting(happy or sad) → walkingOut → hi
 4. `AppDelegate` tells the scheduler when the visit starts (`walkingIn`) and ends (`hidden`). The visited reminder then starts a new interval.
 
 The frame timer runs only during a visit, so the app does almost nothing in between.
+
+## How an edit is saved
+
+Any change to `RemindersModel.reminders` calls `AppDelegate.remindersChanged()`, which saves the list and updates the scheduler. Reminders with an unchanged interval keep their countdown.
 
 ## Good to know
 

@@ -65,3 +65,9 @@ approved, lets start on p1, as p0 is already reviewed and merged
 ```text
 Open it, start step 2
 ```
+
+## 6. 2026-12-27: improve step 2 and finish P1 in one pull request
+
+```text
+in p1 step2 do the few improvements, the UI looks ok but the UX is very bad from 60 minutes to 120 minute i need click the button multiple times and this is for all the text fields. see the changes again and make it user friendly and lets complete the p1 in one go and open the single pr for p1
+```

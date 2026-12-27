@@ -8,11 +8,11 @@ The character walks in, asks, reacts to Yes or No, and walks away. Includes the 
 
 ## P1: any reminder, your way (approved 2026-12-27)
 
-1. **Several reminders (in review):** saved on the Mac, each with its own texts and interval, taking turns when due together.
-2. **Settings window with a Reminders tab:** add, edit, duplicate, delete, and turn on or off. Edit the question, sub line, response mode (Yes / No or a single button), button labels, replies and interval.
+1. **Several reminders (done):** saved on the Mac, each with its own texts and interval, taking turns when due together.
+2. **Settings window for reminders (in review):** add, edit, duplicate, delete, and turn on or off. Edit the question, sub line, response mode (Yes / No or a single button), button labels, replies and interval.
 3. **Goals and times:** a daily goal per reminder ("Water 3 of 8", reset at midnight), set times as well as intervals, days of the week, active hours, and an "ask me later" button (10 minutes).
 4. **Movement:** enter from and leave toward left, right, top, bottom or random. Stop at left, centre or right. Small, medium or large. Animation on or off.
-5. **Characters:** two new ones besides Drip, a Character tab with a live preview, and **Try on Screen**.
+5. **Characters:** two new ones besides Drip, Reminders and Character tabs in the settings window, a live preview of the character, and **Try on Screen**.
 6. **Finishing:** start at login, Reduce Motion, VoiceOver, and an app icon.
 
 Agreed defaults:

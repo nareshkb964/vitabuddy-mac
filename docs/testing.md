@@ -12,7 +12,7 @@ They cover `VitaBuddyCore`. Dates and elapsed time are passed in, so nothing wai
 
 ## E2e tests
 
-They launch the real debug app and follow a full visit: scheduled reminder, a mouse click on Yes or No, the reaction, leaving, and the next visit. They also cover being ignored, reminders taking turns, the single button, Remind Me Now, Pause and turning a reminder off.
+They launch the real debug app and follow a full visit: scheduled reminder, a mouse click on Yes or No, the reaction, leaving, and the next visit. They also cover being ignored, reminders taking turns, the single button, Remind Me Now, Pause, turning a reminder off, and adding, editing, duplicating and deleting in the settings window.
 
 - You will see several Drips cross the screen for a few seconds. That is expected.
 - They run in parallel, each with its own settings store, so your settings are safe.
@@ -32,6 +32,8 @@ Debug builds only; release builds ignore them.
 | `--e2e-log <file>` | Writes one line per event |
 | `--e2e-answer yes` or `no` | Clicks that button. Needs `--e2e-log` |
 | `--e2e-menu <title>` | Picks a menu item after launch, such as `Water>Remind Me Now`. Needs `--e2e-log` |
+| `--e2e-steps <steps>` | Works the settings window. Steps are split by `;`: `menu:<title>`, `press:<id or label>`, `type:<id>=<text>`, `capture:<file>`. Needs `--e2e-log` |
+| `--night` | Runs in night mode, whatever the system setting |
 | `--snapshots <folder>` | Saves every phase as `day.png` and `night.png`, then quits |
 
 ## Trying several reminders
@@ -51,6 +53,12 @@ mkdir -p build/snapshots
 build/debug/VitaBuddy.app/Contents/MacOS/VitaBuddy --snapshots build/snapshots
 ```
 
+The settings window uses real system controls, which snapshots cannot draw. Capture it from the running app, then quit the app:
+
+```bash
+build/debug/VitaBuddy.app/Contents/MacOS/VitaBuddy --reminders Tests/Samples/several-reminders.json --e2e-log build/log.txt --e2e-steps "menu:Settings…;capture:build/snapshots/settings.png"
+```
+
 ## Not covered by automated tests
 
-Check these by hand when you change them: several displays, full-screen apps, and sleep and wake.
+Check these by hand when you change them: several displays, full-screen apps, sleep and wake, dragging to reorder reminders, and keyboard shortcuts.

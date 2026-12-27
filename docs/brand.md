@@ -22,7 +22,7 @@ The eyes, mouth, shine and tear are fixed black or white, because they always si
 
 ## Day and night mode
 
-The app follows the system setting. Check every visual change in both modes; [testing.md](testing.md) shows how to render them.
+The settings window uses standard system controls and needs no colours of its own. The app follows the system setting. Check every visual change in both modes; [testing.md](testing.md) shows how to render them.
 
 ## Type and shape
 

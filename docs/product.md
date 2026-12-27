@@ -10,13 +10,24 @@ New users start with one reminder, Water, every 60 minutes. Each reminder has:
 
 | Field | Notes |
 | --- | --- |
-| Name | Shown in the menu |
-| Question and sub line | Up to two lines each in the bubble; the rest is cut. The sub line can be empty |
+| Name | Shown in the menu. Up to 30 characters |
+| Question and sub line | Up to 60 and 70 characters. A blank question shows the name; a blank sub line shows nothing |
 | Response mode | **Yes / No**, or a **single button** that counts as a yes |
-| Button labels | One per button |
-| Replies | One per answer. An empty reply shows no bubble |
-| Interval | In minutes |
+| Button labels | Up to 12 characters each. Blank ones show Yes, No or Done |
+| Replies | One per answer, up to 60 characters. An empty reply shows no bubble |
+| Interval | 1 to 1440 minutes |
 | On or off | An off reminder never comes by itself |
+
+## Settings window
+
+Opened with **Settings…** in the menu.
+
+- **List:** choose a reminder, switch it on or off, or drag to change the order. The buttons below add, delete and duplicate. Deleting asks first.
+- **Editor:** every field above, and **Remind Me Now** to see the result.
+- Changes apply and are saved at once; there is no Save button.
+- Changing the interval restarts that reminder's countdown. Changing the texts does not.
+- Switching the response mode swaps the standard "Yes" and "Done" labels, but keeps a label the user wrote.
+- All reminders can be deleted. The app then stays quiet until one is added.
 
 ## A visit
 
@@ -49,7 +60,8 @@ If nobody answers within 2 minutes, Drip leaves without reacting.
 | Status line | "Water in 42 minutes", "Reminders paused", "Your buddy is here" or "No reminders are on" |
 | Remind Me Now | Brings the next reminder early, even while paused |
 | Pause / Resume Reminders | Stops every countdown, or starts them all afresh. Not remembered after quitting |
-| One item per reminder | Turned On, Remind Me Now, and Remind Me Every (15 to 120 minutes) |
+| One item per reminder | Turned On, Remind Me Now, and Remind Me Every (15 to 120 minutes, plus the current value) |
+| Settings… | Opens the settings window |
 | Quit VitaBuddy | Quits |
 
 The icon is a filled drop, or an outline while paused.
