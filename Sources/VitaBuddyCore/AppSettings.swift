@@ -103,6 +103,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var size = CharacterSize.medium
     public var isAnimated = true
     public var speed = CharacterSpeed.natural
+    public var screen = ScreenChoice.active
     public var enterFrom = EdgeChoice.right
     public var leaveToward = EdgeChoice.right
     /// Not the side it comes from, or new users would never see it walk.
@@ -125,6 +126,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         size = values.lenient(.size) ?? size
         isAnimated = values.lenient(.isAnimated) ?? isAnimated
         speed = values.lenient(.speed) ?? speed
+        screen = values.lenient(.screen) ?? screen
         enterFrom = values.lenient(.enterFrom) ?? enterFrom
         leaveToward = values.lenient(.leaveToward) ?? leaveToward
         stopAt = values.lenient(.stopAt) ?? stopAt

@@ -75,6 +75,19 @@ public struct Route: Sendable {
         return natural / speed.rate
     }
 
+    /// How far this walk is when several screens show the visit together. A short
+    /// one sets out later and is gone sooner, so all keep their own pace and stop
+    /// at the same moment.
+    ///
+    /// - Parameters:
+    ///   - overall: how far the longest of the walks is, from 0 to 1.
+    ///   - routes: all routes of the visit, this one included.
+    public func progress(edge: ScreenEdge, overall: Double, among routes: [Route]) -> Double {
+        let own = duration(edge: edge, speed: .natural)
+        let longest = routes.map { $0.duration(edge: edge, speed: .natural) }.max() ?? own
+        return max(1 - (1 - overall) * longest / own, 0)
+    }
+
     private func outside(_ edge: ScreenEdge) -> CGPoint {
         switch edge {
         case .left: CGPoint(x: screen.minX - size.width, y: stop.y)

@@ -51,6 +51,7 @@ final class StoreTests: XCTestCase {
         let old = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"character": "uncle"}"#.utf8))
         XCTAssertEqual(old.character, .uncle)
         XCTAssertEqual(old.speed, .natural)
+        XCTAssertEqual(old.screen, .active)
     }
 
     /// Mochi and Sprout left in version 0.7.
@@ -73,6 +74,7 @@ final class StoreTests: XCTestCase {
         settings.enterFrom = .random
         settings.isAnimated = false
         settings.speed = .relaxed
+        settings.screen = .display(Display(id: "A", name: "Desk"))
         try store.save(settings)
         XCTAssertEqual(store.loadSettings(), settings)
 
