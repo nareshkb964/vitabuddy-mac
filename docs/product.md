@@ -19,6 +19,7 @@ New users start with one reminder, Water, every hour with a goal of 8 a day. Eac
 | Stop at the goal | On by default: the reminder stays away until tomorrow |
 | Buttons | **Yes / No**, or a **single button** that counts as a yes. Labels up to 12 characters |
 | Replies | One per answer, up to 60 characters. An empty reply shows no bubble |
+| Allow during quiet hours | Off by default. For important reminders, such as medicine |
 | Ask me in 10 minutes | A link in the bubble. Can be turned off |
 | Character | The app's character, or one of its own |
 | On or off | An off reminder never comes by itself |
@@ -43,6 +44,31 @@ With animation off, or Reduce Motion on in System Settings, the character fades 
 - The one that has waited longest goes first. Ties follow the order of the list.
 - After sleep, a late reminder comes once if it still fits: on the same day for set times, or within its days and hours for "every so often". Otherwise it waits for its next time.
 
+## Staying out of the way
+
+**Quiet hours** (off by default, 22:00 to 07:00) skip reminders. When they end, every reminder starts afresh. The same start and end time means the whole day.
+
+**Waiting** (on by default, with a switch for each) holds a due reminder back while:
+
+- the camera is in use
+- the microphone is in use
+- the screen is locked, or the Mac has not been touched for 5 minutes
+
+Reminders come 30 seconds after that is over, one after the other, if they still fit their schedule. If a call starts or the screen locks while the character is there, it leaves without an answer and comes back later. A visit the user asked for during a call stays.
+
+**Pause** stops everything for the chosen time and is remembered after quitting. Then every reminder starts afresh.
+
+**Remind Me Now** always works.
+
+## History
+
+Every visit is kept with its reminder, time and result: yes, no, later or no answer. **Try on Screen** and visits cut short by a call are not kept. Deleting a reminder keeps its history.
+
+- **Streak:** days in a row on which the goal was reached, or one yes given if there is no goal. For all reminders together, each one that came that day must have made it. Days without a visit are skipped, and today cannot end a streak.
+- **Goal changes** do not affect earlier days.
+- **Export** saves everything for the chosen reminder as a CSV file.
+- **Delete** asks first. It leaves reminders and today's goal count alone.
+
 ## Behaviour
 
 - The character never takes keyboard focus from the app in use.
@@ -53,10 +79,11 @@ With animation off, or Reduce Motion on in System Settings, the character fades 
 
 | Item | Does |
 | --- | --- |
-| Status line | "Water in 42 minutes", "Water tomorrow at 09:00", "Reminders paused", "Your buddy is here" or "No reminders are on" |
+| Status line | "Water in 42 minutes", "Water tomorrow at 09:00", "Paused until 15:30", "Quiet until 07:00", "Waiting: camera in use", "Your buddy is here" or "No reminders are on" |
 | Remind Me Now | Brings the next reminder early, even while paused |
-| Pause / Resume Reminders | Stops everything, or starts it all afresh. Not remembered after quitting |
+| Pause Reminders | For 30 minutes, 1 hour or 2 hours, until tomorrow, or until resumed. While paused, this is **Resume Reminders** |
 | One item per reminder | Shows the goal, such as "3 of 8". Inside: Turned On, Remind Me Now, and Remind Me Every |
+| History… | Opens the history |
 | Settings… | Opens the settings window |
 | Quit VitaBuddy | Quits |
 
@@ -68,6 +95,8 @@ A standard Mac settings window. Sliders set the times, with a field beside each 
 
 - **Reminders:** the list, an editor and a live preview. **+** offers Water, Stretch, Rest Eyes, Walk, Posture or an empty one. Drag to reorder, or right-click to duplicate or delete. Deleting asks first. While a reply is being edited, the preview shows that reaction.
 - **Character:** who comes, size, animation, speed (quick, natural or relaxed), where it enters, leaves and stops, with a live preview.
+- **Quiet Time:** quiet hours, and what to wait for.
+- **History:** a chart by day, week or month, the yes rate, streaks and every answer, for all reminders or one.
 - **General:** start at login, and the version.
 
 **Try on Screen** shows a visit without counting it or changing the schedule.
@@ -76,4 +105,6 @@ Changing a reminder's schedule restarts its countdown. Changing its texts does n
 
 ## Privacy
 
-VitaBuddy makes no network requests. It stores your reminders, settings and today's counts, on this Mac only.
+VitaBuddy makes no network requests. It stores your reminders, settings and history, on this Mac only. The history is in `~/Library/Application Support/VitaBuddy/history.jsonl`.
+
+It asks macOS whether the camera or microphone is on. It never uses them, so macOS asks for no permission.

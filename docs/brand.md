@@ -19,6 +19,7 @@ Colours are defined only in [Theme.swift](../Sources/VitaBuddy/Theme.swift). The
 | Cheeks | `systemPink` at 45% | `#FF2D55` | `#FF375F` |
 | Bubble | `controlBackgroundColor` | `#FFFFFF` | `#1E1E1E` |
 | Later link | `linkColor` | by macOS | by macOS |
+| History chart | yes `systemBlue`, other answers `systemGray` at 50%, goal line `secondaryLabelColor` | by macOS | by macOS |
 | Preview background | `quaternarySystemFill` | black at 3% | white at 3% |
 | Bubble border | `separatorColor` | black at 10% | white at 12% |
 | Title | `labelColor` | black at 85% | white at 85% |
@@ -42,7 +43,7 @@ Only the characters and their bubble have a style of their own. Everything else 
 
 | For | Use |
 | --- | --- |
-| Panes | Icons in the toolbar. The window takes the open pane's name and size |
+| Panes | Icons in the toolbar. The window takes the open pane's name, and is 1000 × 640 pt for all of them. Forms without a preview are at most 620 pt wide, in the middle |
 | Rows | A grouped form, with the label on the left and the control on the right |
 | Text | The label, then a box that fills the rest of the row: 26 pt high, 6 pt corners, `textBackgroundColor`, a thin `separatorColor` border, and a 2 pt accent ring while typing. No lines between fields. Grey text shows what an empty field means |
 | One of several choices | A pop-up menu |

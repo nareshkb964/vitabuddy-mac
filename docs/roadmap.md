@@ -6,7 +6,7 @@ The owner reviews each phase before the next one starts. At the owner's request,
 
 The character walks in, asks, reacts to Yes or No, and walks away. Includes the menu, the interval choice, day and night mode, tests, scripts, hooks and docs.
 
-## P1: any reminder, your way (in review)
+## P1: any reminder, your way (done)
 
 1. **Several reminders:** saved on the Mac, each with its own texts and schedule, taking turns when due together.
 2. **Settings window:** add from ready-made reminders, edit, duplicate, delete, reorder, and turn on or off, with standard Mac controls and a live preview.
@@ -22,9 +22,21 @@ Agreed defaults:
 - Trying a reminder from the settings window never counts toward its goal.
 - Characters float down from the top on a balloon and pop up from the bottom, because walking does not suit those edges.
 
-## P2: ready to share (proposed)
+## P2: history and good timing (in review)
+
+1. **History storage:** every answer is kept in a file on this Mac.
+2. **Pause:** for 30 minutes, 1 hour, 2 hours, until tomorrow, or until resumed. Remembered after quitting.
+3. **Do not interrupt:** quiet hours, and waiting while the camera or microphone is in use, the user is away, or the screen is locked. Important reminders can come during quiet hours.
+4. **History screen:** chart, yes rate, streaks and every answer, for each reminder. Export and delete.
+
+## P3: ready to share (proposed)
 
 - Developer ID signing, notarization and a DMG
 - Automatic updates
-- Sounds, importing your own characters, history charts, and sync between Macs
 - Checks on GitHub for every pull request
+
+## Ideas for later
+
+- A weekly summary from the character, and sounds with a mute switch
+- Following macOS Focus, which needs a permission and perhaps signing
+- Importing your own characters, and sync between Macs

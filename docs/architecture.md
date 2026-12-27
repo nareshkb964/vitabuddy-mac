@@ -23,8 +23,11 @@ Swift 6, SwiftUI and AppKit, built with Swift Package Manager. There is no Xcode
 | `Schedule` | Intervals, set times, days and hours; works out the next date |
 | `ReminderScheduler` | Which reminder is due and when, including taking turns, pausing and "later" |
 | `DailyLog` | Today's yes answers, and resting after the goal |
-| `AppSettings` | Character, size and movement |
-| `Store` | Loads and saves all of the above as JSON in user defaults |
+| `DayWindow` | A part of the day on certain days, for active and quiet hours |
+| `Interruptions` | Quiet hours, pause, and what to wait for (`Hold`, `HoldGate`) |
+| `History`, `HistoryFile` | Every visit, its numbers and streaks; the file it is kept in |
+| `AppSettings` | Character, size, movement and when to stay away |
+| `Store` | Loads and saves everything except the history as JSON in user defaults |
 | `BuddyDirector` | State machine for one visit |
 | `Route` | Where the window is on the way in and out, and how long that takes |
 | `ReminderStatus` | Text of the menu's status line |
@@ -40,7 +43,8 @@ Swift 6, SwiftUI and AppKit, built with Swift Package Manager. There is no Xcode
 | `BuddyPanel` | Clear floating window that never takes focus |
 | `BuddyScene` | Everything needed to draw one moment, and `BuddyView`, which draws it |
 | `SpeechBubble`, `CharacterView`, `Pose` | Bubble, characters, and their joints and faces |
-| `SettingsWindowController`, `RemindersSettings`, `ReminderEditor`, `CharacterSettings`, `GeneralSettings` | Settings window |
+| `Surroundings` | Asks macOS about the camera, microphone, screen lock and idle time |
+| `SettingsWindowController`, `RemindersSettings`, `ReminderEditor`, `CharacterSettings`, `QuietSettings`, `HistorySettings`, `HistoryChart`, `GeneralSettings` | Settings window |
 | `Controls` | Form rows for text, numbers, times and days, and the preview |
 | `Theme` | Every colour |
 | `LaunchOptions`, `TestDriver`, `Snapshots` | Test hooks, active only in debug builds |
@@ -56,13 +60,15 @@ Swift 6, SwiftUI and AppKit, built with Swift Package Manager. There is no Xcode
 
 ```
 hidden → walkingIn → asking → reacting(happy, sad or neutral) → walkingOut → hidden
-                        └── no answer in 2 minutes ───→ walkingOut
+                        └── no answer in 2 minutes, or a call starts ───→ walkingOut
 ```
 
 1. The timer in `AppDelegate` fires and calls `BuddyController.summon(for:)` with the due reminder.
 2. On each frame, the controller passes the elapsed time to `BuddyDirector` and moves the window to match `Route`.
 3. When the phase changes, `BuddyModel.scene` updates and SwiftUI redraws.
-4. `AppDelegate` tells the scheduler when the visit starts (`walkingIn`) and ends (`hidden`). The visited reminder then gets its next time. A yes is added to `DailyLog`.
+4. `AppDelegate` tells the scheduler when the visit starts (`walkingIn`) and ends (`hidden`). The visited reminder then gets its next time. A yes is added to `DailyLog`, and every result to `History`.
+
+When a reminder is due, `HoldGate` decides whether it may come. While it may not, `AppDelegate` asks again every 5 seconds. Nothing is checked before a reminder is due.
 
 The frame timer runs only during a visit, so the app does almost nothing in between.
 
@@ -72,6 +78,9 @@ Any change to `AppModel` is saved at once. A change to the reminders also update
 
 ## Good to know
 
+- `Hold` means wait, and quiet hours mean skip. Holds live in `HoldGate`; quiet hours are part of working out the next date.
+- The history file only grows at its end, so a crash can damage one line at most. Lines that cannot be read stay in the file.
+- The reminders are saved at launch, so the first Water reminder keeps its identity.
 - There is no separate queue. A reminder that has to wait keeps its past due date, and the scheduler picks the oldest.
 - New saved fields need a line in `init(from:)` that falls back to a default, or data saved by older versions will not load.
 - Saved data that cannot be read is copied to a key ending in `.unreadable`, never lost.

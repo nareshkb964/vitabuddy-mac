@@ -12,7 +12,7 @@ They cover `VitaBuddyCore`. Dates and elapsed time are passed in, so nothing wai
 
 ## E2e tests
 
-They launch the real debug app and follow a full visit: scheduled reminder, a mouse click on the answer, the reaction, leaving, and the next visit. They also cover being ignored, "later", the daily goal, taking turns, pausing, and working the settings window with real clicks and typing.
+They launch the real debug app and follow a full visit: scheduled reminder, a mouse click on the answer, the reaction, leaving, and the next visit. They also cover being ignored, "later", the daily goal, taking turns, pausing, calls, quiet hours, history, and working the settings window with real clicks and typing.
 
 - You will see several characters cross the screen for a few seconds. That is expected.
 - They run in parallel, each with its own settings store, so your settings are safe.
@@ -28,11 +28,13 @@ Debug builds only; release builds ignore them.
 | `--interval` | Sets every reminder's interval, in seconds |
 | `--walk`, `--reaction`, `--answer-timeout`, `--gap`, `--later` | Set a time in seconds |
 | `--reminders <file>` | Loads reminders from JSON into a separate store, never your own settings |
-| `--defaults-suite <name>` | Uses a separate settings store |
+| `--defaults-suite <name>` | Uses a separate settings store and history. Real calls and idle time are ignored |
+| `--history <file>` | Uses this history file |
+| `--hold-grace` | Wait after a call, in seconds |
 | `--e2e-log <file>` | Writes one line per event |
 | `--e2e-answer yes`, `no` or `later` | Clicks that button. Needs `--e2e-log` |
 | `--e2e-menu <title>` | Picks a menu item after launch, such as `Water>Remind Me Now`. Needs `--e2e-log` |
-| `--e2e-steps <steps>` | Works the settings window. Steps are split by `;`: `menu:<title>`, `tab:<title>`, `press:<id or label>`, `choose:<id>=<item>` for a pop-up menu, `slide:<id>=<0 to 1>` for a slider, `type:<id>=<text>`, `wait:<seconds>`, `capture:<file>`. Needs `--e2e-log` |
+| `--e2e-steps <steps>` | Works the settings window. Steps are split by `;`: `menu:<title>`, `tab:<title>`, `press:<id or label>`, `choose:<id>=<item>` for a pop-up menu, `slide:<id>=<0 to 1>` for a slider, `type:<id>=<text>`, `click:<id or label>` with the mouse, `row:<number>` in the pane's list, `find:<id or label>`, `around:<camera, microphone, locked, away or none>` to simulate a call or being away, `wait:<seconds>`, `capture:<file>`. Needs `--e2e-log` |
 | `--night` | Runs in night mode, whatever the system setting |
 | `--snapshots <folder>` | Saves every character in every phase as `day.png` and `night.png`, then quits |
 
@@ -61,4 +63,4 @@ build/debug/VitaBuddy.app/Contents/MacOS/VitaBuddy --reminders Tests/Samples/sev
 
 ## Not covered by automated tests
 
-Check these by hand when you change them: several displays, full-screen apps, sleep and wake, dragging to reorder reminders, keyboard shortcuts, start at login, and VoiceOver.
+Check these by hand when you change them: several displays, full-screen apps, sleep and wake, dragging to reorder reminders, keyboard shortcuts, start at login, VoiceOver, a real call with the camera or microphone, a locked screen, and exporting the history.
