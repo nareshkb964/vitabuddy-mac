@@ -135,3 +135,12 @@ P3 is merged, lets plan p4, few features I remember, reminder with voice/tone, r
 ```text
 p3 merged lets start p4
 ```
+
+## 17. 2026-12-27: where the character stops
+
+```text
+I have found one bug in char when enters from 'top' stops at 'centre' and leaves toward 'right'
+expected:- come from top stay at centre and go right from centre
+actual:- coming from top going to bottom then going to right 
+and if i have right in everywhere then it should stay to right and show the message and hide no need to walk and same for left, top, bottom etc
+```

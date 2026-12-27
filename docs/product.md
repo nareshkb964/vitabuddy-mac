@@ -27,7 +27,7 @@ New users start with one reminder, Water, every hour with a goal of 8 a day. Eac
 ## A visit
 
 1. A reminder comes due, or the user picks **Remind Me Now**.
-2. The character comes in from the chosen edge of the screen in use, and stops at the chosen spot. It walks from the sides, floats down from the top on a balloon, and pops up from the bottom.
+2. The character comes in from the chosen edge of the screen in use, and stops at the chosen spot: the left, right, top or bottom edge, or the centre of the screen. It walks along the bottom, and floats on a balloon anywhere higher. When it stops at the edge it comes from, it appears there without walking, and when it leaves toward the edge it is at, it just fades away.
 3. A speech bubble shows the question and buttons.
 4. The character reacts for 2 seconds and says its reply: a yes makes it jump, a no makes it droop and shed a tear, and "Ask me in 10 minutes" gets "OK, I’ll come back soon."
 5. It leaves toward the chosen edge, still in that mood.

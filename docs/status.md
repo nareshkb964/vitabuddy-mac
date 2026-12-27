@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-27
 
-**Now:** all of P4 is in one pull request from `feat/p4`, ready for the owner to merge.
+**Now:** a fix for where the character stops is in a pull request from `fix/movement`, ready for the owner to merge.
 **Next:** merge it, then agree the P5 scope in [roadmap.md](roadmap.md).
 
 | Phase | State |
@@ -11,7 +11,7 @@ Last updated: 2026-12-27
 | P1: several reminders, settings, goals, movement, characters | Merged |
 | P2: history, pause, quiet hours and calls | Merged |
 | P3: calendar | Merged |
-| P4: sound and Apple Reminders | In review |
+| P4: sound and Apple Reminders | Merged |
 | P5: ready to share | Not started |
 
 ## Known gaps

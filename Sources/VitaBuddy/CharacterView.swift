@@ -15,6 +15,7 @@ struct CharacterView: View {
                 .fill(.black.opacity(0.18 - pose.lift * 0.004))
                 .frame(width: 70 - pose.lift, height: 8)
                 .blur(radius: 2)
+                .opacity(pose.isInAir ? 0 : 1)
             figure
                 .rotationEffect(.degrees(pose.lean), anchor: .bottom)
                 .offset(y: -pose.lift - 3)

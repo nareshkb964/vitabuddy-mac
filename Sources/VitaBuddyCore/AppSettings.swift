@@ -81,10 +81,20 @@ public enum EdgeChoice: String, Codable, CaseIterable, Sendable {
     }
 }
 
+/// Where the character stands while it asks: at an edge, or in the middle of the screen.
 public enum StopPosition: String, Codable, CaseIterable, Sendable {
     case left
-    case centre
     case right
+    case top
+    case bottom
+    case centre
+
+    /// Nothing to stand on there, so the character floats.
+    public var isInAir: Bool { self == .centre || self == .top }
+
+    /// Whether the character is already there when it comes from this side, or
+    /// leaves toward it. Then it appears and vanishes on the spot.
+    public func isAt(_ edge: ScreenEdge) -> Bool { rawValue == edge.rawValue }
 }
 
 /// Choices that apply to the whole app.
@@ -95,7 +105,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var speed = CharacterSpeed.natural
     public var enterFrom = EdgeChoice.right
     public var leaveToward = EdgeChoice.right
-    public var stopAt = StopPosition.right
+    /// Not the side it comes from, or new users would never see it walk.
+    public var stopAt = StopPosition.bottom
     public var quietHours = QuietHours()
     public var waitsForCamera = true
     public var waitsForMicrophone = true

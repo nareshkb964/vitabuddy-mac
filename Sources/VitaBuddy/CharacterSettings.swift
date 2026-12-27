@@ -26,7 +26,7 @@ struct CharacterSettings: View {
                     }
                     .accessibilityIdentifier("animated")
                 }
-                Section("Movement") {
+                Section {
                     Picker("Speed", selection: $model.settings.speed) {
                         ForEach(CharacterSpeed.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
                     }
@@ -36,12 +36,17 @@ struct CharacterSettings: View {
                     .onChange(of: model.settings.speed) { phase = .walkingIn }
                     edges("Enters from", "enter-menu", $model.settings.enterFrom)
                     Picker("Stops at", selection: $model.settings.stopAt) {
-                        Text("Left").tag(StopPosition.left)
-                        Text("Centre").tag(StopPosition.centre)
-                        Text("Right").tag(StopPosition.right)
+                        ForEach(StopPosition.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
                     }
                     .accessibilityIdentifier("stop-menu")
                     edges("Leaves toward", "leave-menu", $model.settings.leaveToward)
+                } header: {
+                    Text("Movement")
+                } footer: {
+                    Text("If it stops at the side it comes from, it appears there without walking.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
             .formStyle(.grouped)
@@ -100,7 +105,8 @@ struct CharacterSettings: View {
                     isAnimated: model.settings.isAnimated,
                     speed: model.settings.speed,
                     entry: edge(model.settings.enterFrom),
-                    exit: edge(model.settings.leaveToward)
+                    exit: edge(model.settings.leaveToward),
+                    stop: model.settings.stopAt
                 )
             )
             Picker("Preview", selection: $phase) {
