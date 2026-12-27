@@ -8,6 +8,7 @@ struct CharacterSettings: View {
     /// The only moment the preview shows. Nil plays a whole visit, over and over.
     @State private var chosen: Phase?
     @State private var playing = Phase.walkingIn
+    @State private var displays = Screens.displays
 
     private static let visit: [(phase: Phase, seconds: Double)] = [
         (.walkingIn, 2.5), (.asking, 3), (.reacting(.happy), 2), (.walkingOut(.happy), 2),
@@ -36,6 +37,7 @@ struct CharacterSettings: View {
                     }
                     .accessibilityIdentifier("animated")
                 }
+                Section("Screen") { screenPicker }
                 Section {
                     Picker("Speed", selection: $model.settings.speed) {
                         ForEach(CharacterSpeed.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
@@ -65,6 +67,49 @@ struct CharacterSettings: View {
         // Keeps the preview beside the form in a wide window.
         .frame(maxWidth: 1040)
         .frame(maxWidth: .infinity)
+        .onReceive(
+            NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)
+        ) { _ in displays = Screens.displays }
+    }
+
+    private var screenPicker: some View {
+        let missing = model.settings.screen.missing(from: displays)
+        return Picker(selection: screen) {
+            Text("Screen in Use").tag(ScreenChoice.active)
+            Text("Main Screen").tag(ScreenChoice.main)
+            Text("All Screens").tag(ScreenChoice.all)
+            Divider()
+            ForEach(displays) { Text($0.name).tag(ScreenChoice.display($0)) }
+            if let missing {
+                Text("\(missing.name) (Not Connected)").tag(ScreenChoice.display(missing))
+            }
+        } label: {
+            Text("Appears on")
+            Text(screenNote(missing: missing))
+        }
+        .accessibilityIdentifier("screen-menu")
+    }
+
+    /// A display that was renamed still has to match its item in the menu.
+    private var screen: Binding<ScreenChoice> {
+        Binding {
+            guard case .display(let chosen) = model.settings.screen,
+                let match = displays.first(where: { $0.id == chosen.id })
+            else { return model.settings.screen }
+            return .display(match)
+        } set: {
+            model.settings.screen = $0
+        }
+    }
+
+    private func screenNote(missing: Display?) -> String {
+        if missing != nil { return "Uses the screen in use until it is connected again." }
+        return switch model.settings.screen {
+        case .active: "The one you are working on."
+        case .main: "The main display in System Settings."
+        case .all: "Every screen at once. One answer is enough."
+        case .display: "Always this one, or the screen in use while it is not connected."
+        }
     }
 
     /// Works like the appearance choices in System Settings: a picture with a
