@@ -39,6 +39,7 @@ final class BuddyController {
             character: reminder.character ?? settings.character,
             scale: settings.size.scale,
             isAnimated: settings.isAnimated && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
+            speed: settings.speed,
             entry: settings.enterFrom.resolved(using: &generator),
             exit: settings.leaveToward.resolved(using: &generator)
         )
@@ -50,8 +51,10 @@ final class BuddyController {
         )
         var timing = timing
         // Without animation, the walk is a short fade.
-        timing.walkIn = walkOverride ?? (scene.isAnimated ? route.duration(edge: scene.entry) : 0.4)
-        timing.walkOut = walkOverride ?? (scene.isAnimated ? route.duration(edge: scene.exit) : 0.4)
+        timing.walkIn =
+            walkOverride ?? (scene.isAnimated ? route.duration(edge: scene.entry, speed: scene.speed) : 0.4)
+        timing.walkOut =
+            walkOverride ?? (scene.isAnimated ? route.duration(edge: scene.exit, speed: scene.speed) : 0.4)
 
         self.isTrial = isTrial
         self.route = route

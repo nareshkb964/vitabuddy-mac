@@ -85,3 +85,9 @@ The picture showed Name, Question and Sub-line, each with a white, softly rounde
 ```text
 I need this kind of input with sliders to adjust time
 ```
+
+## 9. 2026-12-27: character speed
+
+```text
+user can select the speed of the character like quick, natural, relaxed
+```

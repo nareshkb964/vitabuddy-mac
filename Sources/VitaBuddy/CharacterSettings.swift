@@ -27,6 +27,13 @@ struct CharacterSettings: View {
                     .accessibilityIdentifier("animated")
                 }
                 Section("Movement") {
+                    Picker("Speed", selection: $model.settings.speed) {
+                        ForEach(CharacterSpeed.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
+                    }
+                    .accessibilityIdentifier("speed-menu")
+                    .disabled(!model.settings.isAnimated)
+                    // The preview walks, so the new speed can be seen at once.
+                    .onChange(of: model.settings.speed) { phase = .walkingIn }
                     edges("Enters from", "enter-menu", $model.settings.enterFrom)
                     Picker("Stops at", selection: $model.settings.stopAt) {
                         Text("Left").tag(StopPosition.left)
@@ -91,6 +98,7 @@ struct CharacterSettings: View {
                     character: model.settings.character,
                     scale: model.settings.size.scale,
                     isAnimated: model.settings.isAnimated,
+                    speed: model.settings.speed,
                     entry: edge(model.settings.enterFrom),
                     exit: edge(model.settings.leaveToward)
                 )

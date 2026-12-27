@@ -43,10 +43,23 @@ final class RouteTests: XCTestCase {
     }
 
     func testLongWalksTakeLongerWithinReason() {
-        XCTAssertGreaterThan(route(.left).duration(edge: .right), route(.right).duration(edge: .right))
+        XCTAssertGreaterThan(
+            route(.left).duration(edge: .right, speed: .natural),
+            route(.right).duration(edge: .right, speed: .natural)
+        )
         let huge = CGRect(x: 0, y: 0, width: 9000, height: 800)
         let far = Route(screen: huge, groundY: 0, size: size, stopAt: .left)
-        XCTAssertEqual(far.duration(edge: .right), 7)
+        XCTAssertEqual(far.duration(edge: .right, speed: .natural), 7)
+    }
+
+    func testSpeedChangesEveryWalkByTheSameShare() {
+        let huge = CGRect(x: 0, y: 0, width: 9000, height: 800)
+        let far = Route(screen: huge, groundY: 0, size: size, stopAt: .left)
+        for route in [route(.left), route(.right), far] {
+            let natural = route.duration(edge: .right, speed: .natural)
+            XCTAssertEqual(route.duration(edge: .right, speed: .quick), natural / 1.6, accuracy: 0.001)
+            XCTAssertEqual(route.duration(edge: .right, speed: .relaxed), natural / 0.65, accuracy: 0.001)
+        }
     }
 
     func testStaysOnAScreenNarrowerThanTheInset() {

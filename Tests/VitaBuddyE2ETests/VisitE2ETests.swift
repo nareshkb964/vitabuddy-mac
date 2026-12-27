@@ -150,16 +150,22 @@ final class VisitE2ETests: XCTestCase {
             "--e2e-answer", "yes",
             "--e2e-steps",
             "menu:Settings…;tab:Character;press:character-mochi;choose:enter-menu=Left;choose:leave-menu=Top;"
-                + "choose:stop-menu=Left;choose:size-menu=Large;press:try-character;wait:3;menu:Settings…",
+                + "choose:stop-menu=Left;choose:size-menu=Large;choose:speed-menu=Quick;press:try-character;wait:3;menu:Settings…",
         ])
-        waitFor("scene mochi left-top animated=true", "clicked yes", "phase hidden", "steps done")
+        waitFor(
+            "speed quick",
+            "scene mochi left-top animated=true",
+            "clicked yes",
+            "phase hidden",
+            "steps done"
+        )
         XCTAssertTrue(lines.contains { $0.hasPrefix("panel onScreen=true") }, "\(lines)")
         XCTAssertTrue(lines.last { $0.hasPrefix("menu") }?.contains("Water (0 of 8)") == true, "\(lines)")
         assertNothingMissing()
 
         quit()
         try launch(["--e2e-menu", "Remind Me Now"])
-        waitFor("scene mochi left-top animated=true", "phase asking")
+        waitFor("speed quick", "scene mochi left-top animated=true", "phase asking")
     }
 
     func testSetTimesAndSingleDays() throws {

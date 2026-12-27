@@ -5,8 +5,8 @@ import Foundation
 public struct Route: Sendable {
     /// How far in from the side the character stops, as a share of screen width.
     static let stopInset = 0.2
-    /// Points per second.
-    static let speed = 180.0
+    /// Points per second, and the shortest and longest walk, at natural speed.
+    static let pointsPerSecond = 180.0
     static let durations = 2.0...7.0
 
     /// A window that never leaves the screen, and where the full-size content
@@ -60,10 +60,14 @@ public struct Route: Sendable {
     }
 
     /// Keeps the pace steady, within reason, however far the walk is.
-    public func duration(edge: ScreenEdge) -> TimeInterval {
+    public func duration(edge: ScreenEdge, speed: CharacterSpeed) -> TimeInterval {
         let outside = outside(edge)
         let distance = hypot(stop.x - outside.x, stop.y - outside.y)
-        return min(max(distance / Self.speed, Self.durations.lowerBound), Self.durations.upperBound)
+        let natural = min(
+            max(distance / Self.pointsPerSecond, Self.durations.lowerBound),
+            Self.durations.upperBound
+        )
+        return natural / speed.rate
     }
 
     private func outside(_ edge: ScreenEdge) -> CGPoint {

@@ -21,7 +21,7 @@ final class SettingsWindowController {
         panes.add(
             "Character",
             symbol: "face.smiling",
-            size: CGSize(width: 860, height: 500),
+            size: CGSize(width: 860, height: 530),
             CharacterSettings(model: model, onTry: onTry)
         )
         panes.add(

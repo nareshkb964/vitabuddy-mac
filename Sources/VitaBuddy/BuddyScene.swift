@@ -10,6 +10,7 @@ struct BuddyScene: Equatable {
     var character = CharacterKind.drip
     var scale = 1.0
     var isAnimated = true
+    var speed = CharacterSpeed.natural
     var entry = ScreenEdge.right
     var exit = ScreenEdge.right
 }

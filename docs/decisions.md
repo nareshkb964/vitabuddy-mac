@@ -12,6 +12,7 @@ The owner asked for input fields like other Mac apps, and for Apple's design lan
 - **The interval slider stops at 4 hours.** A longer range would make the common values hard to hit. The field takes up to 24 hours.
 - **Toolbar panes from `NSTabViewController`.** AppKit gives the standard look, and the window takes each pane's size, so it cannot be resized by hand.
 - **The e2e tests open each pop-up menu for real.** SwiftUI fills a menu only when it opens.
+- **Speed changes only coming and going.** Quick is 1.6 times natural and relaxed is 0.65 times. The legs speed up too, so the feet do not slide. How long the question and the reaction stay is the same at every speed.
 
 ## 2026-12-27: P1 steps 2 to 6
 

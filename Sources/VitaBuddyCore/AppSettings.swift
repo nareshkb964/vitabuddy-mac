@@ -38,6 +38,22 @@ public enum CharacterSize: String, Codable, CaseIterable, Sendable {
     }
 }
 
+/// How fast the character comes and goes.
+public enum CharacterSpeed: String, Codable, CaseIterable, Sendable {
+    case quick
+    case natural
+    case relaxed
+
+    /// Compared with the natural speed.
+    public var rate: Double {
+        switch self {
+        case .quick: 1.6
+        case .natural: 1
+        case .relaxed: 0.65
+        }
+    }
+}
+
 /// A side of the screen.
 public enum ScreenEdge: String, Codable, CaseIterable, Sendable {
     case left
@@ -76,6 +92,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var character = CharacterKind.drip
     public var size = CharacterSize.medium
     public var isAnimated = true
+    public var speed = CharacterSpeed.natural
     public var enterFrom = EdgeChoice.right
     public var leaveToward = EdgeChoice.right
     public var stopAt = StopPosition.right
@@ -88,6 +105,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         character = values.lenient(.character) ?? character
         size = values.lenient(.size) ?? size
         isAnimated = values.lenient(.isAnimated) ?? isAnimated
+        speed = values.lenient(.speed) ?? speed
         enterFrom = values.lenient(.enterFrom) ?? enterFrom
         leaveToward = values.lenient(.leaveToward) ?? leaveToward
         stopAt = values.lenient(.stopAt) ?? stopAt

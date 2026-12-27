@@ -20,11 +20,15 @@ struct Pose {
     var hasBalloon = false
 
     init(scene: BuddyScene, time: TimeInterval) {
+        // Legs keep up with the walk, so the feet do not slide.
+        let travelTime = time * scene.speed.rate
         switch scene.phase {
         case .hidden:
             break
         case .walkingIn:
-            if scene.isAnimated { travel(time, facing: scene.entry == .left ? 1 : -1, edge: scene.entry) }
+            if scene.isAnimated {
+                travel(travelTime, facing: scene.entry == .left ? 1 : -1, edge: scene.entry)
+            }
         case .asking:
             stretch = 1 + sin(time * 2.5) * 0.015
             rightArm = -140 + sin(time * 7) * 18
@@ -40,7 +44,7 @@ struct Pose {
             stretch = 1 + sin(time * 2.5) * 0.015
         case .walkingOut(let mood):
             self.mood = mood
-            if scene.isAnimated { travel(time, facing: scene.exit == .left ? -1 : 1, edge: scene.exit) }
+            if scene.isAnimated { travel(travelTime, facing: scene.exit == .left ? -1 : 1, edge: scene.exit) }
             if mood == .sad, !hasBalloon { droop(time) }
         }
     }

@@ -67,7 +67,7 @@ The icon is a filled drop, or an outline while paused.
 A standard Mac settings window. Sliders set the times, with a field beside each one for the exact value. Other choices are in pop-up menus. Changes apply and are saved at once; there is no Save button.
 
 - **Reminders:** the list, an editor and a live preview. **+** offers Water, Stretch, Rest Eyes, Walk, Posture or an empty one. Drag to reorder, or right-click to duplicate or delete. Deleting asks first. While a reply is being edited, the preview shows that reaction.
-- **Character:** who comes, size, animation, where it enters, leaves and stops, with a live preview.
+- **Character:** who comes, size, animation, speed (quick, natural or relaxed), where it enters, leaves and stops, with a live preview.
 - **General:** start at login, and the version.
 
 **Try on Screen** shows a visit without counting it or changing the schedule.

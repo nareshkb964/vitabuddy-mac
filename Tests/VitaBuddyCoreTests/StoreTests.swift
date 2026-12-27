@@ -47,12 +47,19 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(defaults.data(forKey: Store.unreadableKey(Store.remindersKey)), broken)
     }
 
+    func testSettingsSavedBeforeSpeedExistedKeepTheirValues() throws {
+        let old = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"character": "sprout"}"#.utf8))
+        XCTAssertEqual(old.character, .sprout)
+        XCTAssertEqual(old.speed, .natural)
+    }
+
     func testRemembersSettingsAndLog() throws {
         XCTAssertEqual(store.loadSettings(), AppSettings())
         var settings = AppSettings()
         settings.character = .mochi
         settings.enterFrom = .random
         settings.isAnimated = false
+        settings.speed = .relaxed
         try store.save(settings)
         XCTAssertEqual(store.loadSettings(), settings)
 
