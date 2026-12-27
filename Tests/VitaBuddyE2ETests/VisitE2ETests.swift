@@ -301,7 +301,12 @@ final class VisitE2ETests: XCTestCase {
         ])
         waitFor("asks Today is New Year", "phase hidden", "steps done")
         XCTAssertFalse(lines.contains("reminder Water"), "\(lines)")
-        XCTAssertTrue(lines.last { $0.hasPrefix("menu") }?.contains("Water tomorrow") == true, "\(lines)")
+        // Late in the evening the menu counts the minutes to midnight instead.
+        let midnight = Calendar.current.startOfDay(for: .now.addingTimeInterval(86400))
+        let minutes = Int(midnight.timeIntervalSinceNow / 60)
+        let expected = ["Water tomorrow"] + (minutes - 1...minutes + 2).map { "Water in \($0) minutes" }
+        let menu = lines.last { $0.hasPrefix("menu") } ?? ""
+        XCTAssertTrue(expected.contains { menu.contains($0) }, "\(lines)")
         assertNothingMissing()
     }
 
