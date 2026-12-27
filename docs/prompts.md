@@ -123,3 +123,15 @@ lets plan p3, I want to have calendar reminders also, so what we can have in thi
 Start P3
 Builds all four parts with a simulated calendar; leaves the later ideas out
 ```
+
+## 15. 2026-12-27: P4 plan
+
+```text
+P3 is merged, lets plan p4, few features I remember, reminder with voice/tone, reminder from apple reminder app
+```
+
+## 16. 2026-12-27: start P4
+
+```text
+p3 merged lets start p4
+```

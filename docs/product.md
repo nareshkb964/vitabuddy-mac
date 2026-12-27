@@ -88,6 +88,30 @@ Other reminders wait while the calendar shows a meeting marked as busy. They can
 
 Calendar visits are not kept in the history.
 
+## Apple Reminders
+
+Off until the user connects it in the Apple Reminders tab. Every list counts unless it is turned off.
+
+- A reminder with a time comes at that time. One with only a date comes at 09:00 or another time.
+- An overdue one comes once each day at that same time, until it is done. A switch turns this off.
+- The buttons are **Done**, **Not Yet** and **Ask me in 10 minutes**. Done also ticks it off in the Reminders app, which is the only thing VitaBuddy ever changes there. If that fails, the character says so. Lists the user may only read have an **OK** button instead.
+- With more than three waiting, the character comes once for all of them, and **Show** opens the Reminders app.
+- One ticked off elsewhere while the character is asking makes it leave.
+- Pause stops them, and calls and being away make them wait. During quiet hours they wait, unless allowed. One that waited past the end of its day comes as overdue.
+- They are not kept in the history. Reminders without a date, and those tied to a place, do not come.
+
+## Sound
+
+Each reminder can be silent, or have a tone, the character's voice, or both. The Sound tab sets the default, a tone to begin with. Each reminder, the calendar and Apple Reminders can have their own.
+
+- The tone plays when the character sets off. The voice says the question when the bubble appears.
+- An extra tone after Yes and No can be turned on.
+- Each character has its own voice, speed and pitch, from the voices installed on the Mac.
+- **There is no sound while the camera or microphone is in use, or the screen is locked.** One that is playing stops when a call starts.
+- Titles of meetings, all-day events and Apple reminders are not said aloud unless the user turns that on. The character then says "Your next meeting is in 5 minutes" or "You have a reminder".
+- **Mute Sounds** in the menu silences everything, and is remembered.
+- With VoiceOver on, the character does not speak, because VoiceOver reads the question already.
+
 ## History
 
 Every visit is kept with its reminder, time and result: yes, no, later or no answer. **Try on Screen** and visits cut short by a call are not kept. Deleting a reminder keeps its history.
@@ -109,9 +133,11 @@ Every visit is kept with its reminder, time and result: yes, no, later or no ans
 | --- | --- |
 | Status line | "Water in 42 minutes", "Water tomorrow at 09:00", "Paused until 15:30", "Quiet until 07:00", "Waiting: camera in use", "Your buddy is here" or "No reminders are on" |
 | Next meeting | "Design review at 15:00", if there is one today |
+| Apple reminders | "2 Apple reminders due today", if there are any |
 | Remind Me Now | Brings the next reminder early, even while paused |
 | Pause Reminders | For 30 minutes, 1 hour or 2 hours, until tomorrow, or until resumed. While paused, this is **Resume Reminders** |
 | One item per reminder | Shows the goal, such as "3 of 8". Inside: Turned On, Remind Me Now, and Remind Me Every |
+| Mute Sounds | Turns all sound off or on |
 | History… | Opens the history |
 | Settings… | Opens the settings window |
 | Quit VitaBuddy | Quits |
@@ -124,6 +150,8 @@ A standard Mac settings window. Sliders set the times, with a field beside each 
 
 - **Reminders:** the list, an editor and a live preview. **+** offers Water, Stretch, Rest Eyes, Walk, Posture or an empty one. Drag to reorder, or right-click to duplicate or delete. Deleting asks first. While a reply is being edited, the preview shows that reaction.
 - **Character:** who comes, size, animation, speed (quick, natural or relaxed), where it enters, leaves and stops, with a live preview.
+- **Sound:** tones, volume, voices and mute.
+- **Apple Reminders:** connecting, the time for those without one, overdue ones, and which lists to use.
 - **Calendar:** connecting, meetings, holidays and birthdays, and what each calendar is for.
 - **Quiet Time:** quiet hours, and what to wait for.
 - **History:** a chart by day, week or month, the yes rate, streaks and every answer, for all reminders or one.
@@ -140,3 +168,5 @@ VitaBuddy makes no network requests. It stores your reminders, settings and hist
 It asks macOS whether the camera or microphone is on. It never uses them, so macOS asks for no permission.
 
 The calendar needs permission, which macOS asks for when the user connects it. Events are read when needed and never saved. Only the ids of reminders already shown are kept for a while, so that none comes twice.
+
+Apple Reminders needs a permission of its own and works the same way, except that Done ticks a reminder off. Speech is made on the Mac.

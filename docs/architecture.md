@@ -29,6 +29,8 @@ Swift 6, SwiftUI and AppKit, built with Swift Package Manager. There is no Xcode
 | `CalendarEvent`, `MeetingLink` | An event, what a calendar is for, and finding the link to join |
 | `CalendarAlerts` | Calendar settings, and `Agenda`, which hands out alerts when they are due |
 | `CalendarMessage` | What the character says for an alert |
+| `AppleTask` | A reminder from Apple Reminders, called a task in the code; its settings, `TaskAgenda`, and what the character says |
+| `Sound` | Tones, voices, and what is heard for a reminder |
 | `AppSettings` | Character, size, movement and when to stay away |
 | `Store` | Loads and saves everything except the history as JSON in user defaults |
 | `BuddyDirector` | State machine for one visit |
@@ -48,8 +50,10 @@ Swift 6, SwiftUI and AppKit, built with Swift Package Manager. There is no Xcode
 | `SpeechBubble`, `CharacterView`, `Pose` | Bubble, characters, and their joints and faces |
 | `CalendarSource` | Reads events: `MacCalendar` with EventKit, `SampleCalendar` in tests |
 | `CalendarController` | Keeps the agenda up to date and brings the character for it |
+| `TaskSource`, `TaskController` | The same two for Apple Reminders: `MacTasks`, or `SampleTasks` in tests |
+| `SoundPlayer` | Plays tones and speaks, and stops when a call starts |
 | `Surroundings` | Asks macOS about the camera, microphone, screen lock and idle time |
-| `SettingsWindowController`, `RemindersSettings`, `ReminderEditor`, `CharacterSettings`, `CalendarSettingsView`, `QuietSettings`, `HistorySettings`, `HistoryChart`, `GeneralSettings` | Settings window |
+| `SettingsWindowController`, `RemindersSettings`, `ReminderEditor`, `CharacterSettings`, `SoundSettingsView`, `CalendarSettingsView`, `TaskSettingsView`, `QuietSettings`, `HistorySettings`, `HistoryChart`, `GeneralSettings` | Settings window |
 | `Controls` | Form rows for text, numbers, times and days, and the preview |
 | `Theme` | Every colour |
 | `LaunchOptions`, `TestDriver`, `Snapshots` | Test hooks, active only in debug builds |
@@ -83,8 +87,10 @@ Any change to `AppModel` is saved at once. A change to the reminders also update
 
 ## Good to know
 
-- Calendar alerts have their own timer in `CalendarController`. Both timers leave the character alone while it is visiting, and look again when it is gone.
+- Calendar alerts and Apple reminders have their own timers in `CalendarController` and `TaskController`. All three timers leave the character alone while it is visiting, and look again when it is gone.
 - `BuddyController.purpose` says why the character is here. Only `.reminder` counts for goals and history.
+- A task's entry in `TaskAgenda` is known by its id and due date, so one that repeats or moves comes again.
+- `MacTasks.complete` checks the due date first. A repeating reminder that was ticked off elsewhere has moved to its next date, which must stay open.
 - An alert becomes a `Reminder` just before it is shown, so the minutes are right and the bubble needs no second form.
 - Events are read again when the Calendar app reports a change, after sleep, and every hour.
 - `Hold` means wait, and quiet hours mean skip. Holds live in `HoldGate`; quiet hours are part of working out the next date.

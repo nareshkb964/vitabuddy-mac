@@ -29,14 +29,21 @@ Agreed defaults:
 3. **Do not interrupt:** quiet hours, and waiting while the camera or microphone is in use, the user is away, or the screen is locked. Important reminders can come during quiet hours.
 4. **History screen:** chart, yes rate, streaks and every answer, for each reminder. Export and delete.
 
-## P3: calendar (in review)
+## P3: calendar (done)
 
 1. **Connection:** a Calendar tab that asks for access only when the user connects. Each calendar is used for meetings, holidays or birthdays, or not at all.
 2. **Meetings:** one or two reminders before each, with **Join** for Zoom, Meet, Teams and Webex, and "Remind me at the start".
 3. **Smarter reminders:** the others wait during meetings, and the menu shows the next one.
 4. **Holidays, birthdays and all-day events:** told at a time of day, with extra notice, and other reminders can take holidays off.
 
-## P4: ready to share (proposed)
+## P4: sound and Apple Reminders (in review)
+
+1. **Sounds:** a tone when the character comes, with a choice of tones, a volume, and a sound for each reminder.
+2. **Voice:** the character says the reminder, with a voice, speed and pitch for each character.
+3. **Silence:** none during calls, a mute switch, and private titles.
+4. **Apple Reminders:** the character comes when one is due, and Done ticks it off.
+
+## P5: ready to share (proposed)
 
 - Developer ID signing, notarization and a DMG
 - Automatic updates
@@ -44,10 +51,9 @@ Agreed defaults:
 
 ## Ideas for later
 
-- Reminders from Apple's Reminders app
+- Creating Apple reminders and calendar events
+- Recording your own voice for a reminder
 - "Time to leave", using the travel time
-- A summary of the day in the morning, or of the week
-- Creating events
-- Sounds with a mute switch
+- A summary of the day in the morning, perhaps spoken, or of the week
 - Following macOS Focus, which needs a permission and perhaps signing
 - Importing your own characters, and sync between Macs
