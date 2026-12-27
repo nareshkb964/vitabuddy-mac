@@ -1,0 +1,20 @@
+#!/bin/bash
+# Full check: formatting, unit tests, e2e tests and the release build.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+zero=0000000000000000000000000000000000000000
+while read -r _ local_sha remote_ref remote_sha; do
+    # An all-zero remote sha means main does not exist there yet, which is allowed once.
+    if [ "$remote_ref" = "refs/heads/main" ] && [ "$remote_sha" != "$zero" ]; then
+        echo "pre-push: main only changes through pull requests." >&2
+        exit 1
+    fi
+    # Deleting a branch needs no checks.
+    if [ "$local_sha" != "$zero" ]; then check=true; fi
+done
+[ "${check:-false}" = true ] || exit 0
+
+scripts/lint.sh
+scripts/test.sh all
+scripts/build.sh
