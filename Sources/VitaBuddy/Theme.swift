@@ -46,6 +46,12 @@ enum Theme {
     static let shine = Color.white
     static let tear = Color.white.opacity(0.9)
 
+    /// The app icon: a bell on blue.
+    static let bellTop = Color(nsColor: .systemYellow)
+    static let bellBottom = Color(nsColor: .systemOrange)
+    static let iconTop = Color(nsColor: .systemCyan)
+    static let iconBottom = Color(nsColor: .systemBlue)
+
     static let bubble = Color(nsColor: .controlBackgroundColor)
     static let bubbleBorder = Color(nsColor: .separatorColor)
     static let title = Color(nsColor: .labelColor)

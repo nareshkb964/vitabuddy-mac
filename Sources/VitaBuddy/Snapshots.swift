@@ -5,7 +5,8 @@
 
     /// Draws pictures without opening a window, for checking the look by eye.
     ///
-    /// - `--snapshots <folder>`: every character in every phase, day and night.
+    /// - `--snapshots <folder>`: every character in every phase, day and night,
+    ///   and the menu-bar icons.
     /// - `--icon <folder>`: the app icon in all sizes, for scripts/icon.sh.
     @MainActor
     enum Snapshots {
@@ -20,6 +21,7 @@
                 return true
             }
             guard let folder = LaunchOptions.value(for: "--snapshots") else { return false }
+            save(MenuBarIcons(), scale: 2, to: "\(folder)/menu-bar.png")
             for (mode, name) in [("day", NSAppearance.Name.aqua), ("night", .darkAqua)] {
                 NSApp.appearance = NSAppearance(named: name)
                 let sheet = VStack(spacing: 0) {
@@ -99,17 +101,35 @@
 
     /// Drawn at 1024 points, with the margin macOS icons have.
     private struct AppIcon: View {
+        private let bell = LinearGradient(
+            colors: [Theme.bellTop, Theme.bellBottom],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+
         var body: some View {
-            CharacterView(
-                kind: .drip,
-                pose: Pose(scene: BuddyScene(phase: .reacting(.happy), isAnimated: false), time: 0)
-            )
-            .scaleEffect(4.3)
-            .offset(y: 10)
+            ZStack {
+                ClapperShape().fill(Theme.bellBottom)
+                BellShape().fill(bell)
+                    .overlay(alignment: .topLeading) {
+                        Ellipse()
+                            .fill(Theme.shine.opacity(0.45))
+                            .frame(width: 44, height: 110)
+                            .rotationEffect(.degrees(32))
+                            .offset(x: 128, y: 92)
+                    }
+                face.scaleEffect(4.6).offset(y: 14)
+            }
+            .frame(width: 540, height: 540)
+            .scaleEffect(1.08)
+            .rotationEffect(.degrees(-8))
+            .compositingGroup()
+            .shadow(color: .black.opacity(0.2), radius: 16, y: 12)
+            .offset(y: 12)
             .frame(width: 824, height: 824)
             .background {
                 LinearGradient(
-                    colors: [.white, Color(red: 0.8, green: 0.93, blue: 1)],
+                    colors: [Theme.iconTop, Theme.iconBottom],
                     startPoint: .top,
                     endPoint: .bottom
                 )
@@ -118,6 +138,35 @@
             .shadow(color: .black.opacity(0.25), radius: 14, y: 10)
             .frame(width: 1024, height: 1024)
             .environment(\.colorScheme, .light)
+        }
+
+        private var face: some View {
+            CharacterView(
+                kind: .drip,
+                pose: Pose(scene: BuddyScene(phase: .reacting(.happy), isAnimated: false), time: 0)
+            )
+            .face
+        }
+    }
+
+    /// Both menu-bar icons, large, on a light and a dark bar.
+    private struct MenuBarIcons: View {
+        var body: some View {
+            HStack(spacing: 0) {
+                ForEach([Color.black, .white], id: \.self) { ink in
+                    HStack(spacing: 20) {
+                        ForEach([false, true], id: \.self) { isPaused in
+                            Image(nsImage: MenuBarIcon.image(isPaused: isPaused))
+                            Image(nsImage: MenuBarIcon.image(isPaused: isPaused))
+                                .resizable()
+                                .frame(width: 144, height: 144)
+                        }
+                    }
+                    .padding(20)
+                    .foregroundStyle(ink)
+                    .background(ink == .black ? Color(white: 0.92) : Color(white: 0.15))
+                }
+            }
         }
     }
 #endif

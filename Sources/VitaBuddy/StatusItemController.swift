@@ -47,11 +47,9 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
     func showPaused(_ isPaused: Bool) {
         let label = isPaused ? "VitaBuddy, reminders paused" : "VitaBuddy"
-        // Template images follow the menu bar's own light or dark look.
-        item.button?.image = NSImage(
-            systemSymbolName: isPaused ? "drop" : "drop.fill",
-            accessibilityDescription: label
-        )
+        let image = MenuBarIcon.image(isPaused: isPaused)
+        image.accessibilityDescription = label
+        item.button?.image = image
         item.button?.toolTip = label
     }
 
@@ -72,11 +70,13 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
         // While paused nothing is next, so fall back to the first one.
         let nowID = state.nextID ?? (state.reminders.first(where: \.isEnabled) ?? state.reminders.first)?.id
-        let remindNow = ActionItem("Remind Me Now") { if let nowID { actions.remindNow(nowID) } }
+        let remindNow = ActionItem("Remind Me Now", symbol: "bell.badge") {
+            if let nowID { actions.remindNow(nowID) }
+        }
         remindNow.isEnabled = nowID != nil && !state.isVisiting
         menu.addItem(remindNow)
         if state.isPaused {
-            menu.addItem(ActionItem("Resume Reminders") { actions.resume() })
+            menu.addItem(ActionItem("Resume Reminders", symbol: "play") { actions.resume() })
         } else {
             let choices = NSMenu()
             for choice in PauseChoice.allCases {
@@ -84,10 +84,11 @@ final class StatusItemController: NSObject, NSMenuDelegate {
                 choices.addItem(ActionItem(choice.title) { actions.pause(choice) })
             }
             let pause = NSMenuItem(title: "Pause Reminders", action: nil, keyEquivalent: "")
+            pause.image = NSImage(systemSymbolName: "pause", accessibilityDescription: nil)
             pause.submenu = choices
             menu.addItem(pause)
         }
-        let mute = ActionItem("Mute Sounds") { actions.setMuted(!state.isMuted) }
+        let mute = ActionItem("Mute Sounds", symbol: "speaker.slash") { actions.setMuted(!state.isMuted) }
         mute.state = state.isMuted ? .on : .off
         menu.addItem(mute)
         menu.addItem(.separator())
@@ -101,8 +102,8 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         }
         if !state.reminders.isEmpty { menu.addItem(.separator()) }
 
-        menu.addItem(ActionItem("History…") { actions.openHistory() })
-        let settings = ActionItem("Settings…") { actions.openSettings() }
+        menu.addItem(ActionItem("History…", symbol: "chart.bar") { actions.openHistory() })
+        let settings = ActionItem("Settings…", symbol: "gearshape") { actions.openSettings() }
         settings.keyEquivalent = ","
         menu.addItem(settings)
         let quit = NSMenuItem(
@@ -111,6 +112,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             keyEquivalent: "q"
         )
         quit.target = NSApp
+        quit.image = NSImage(systemSymbolName: "power", accessibilityDescription: nil)
         menu.addItem(quit)
     }
 
@@ -154,10 +156,11 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 private final class ActionItem: NSMenuItem {
     private let handler: @MainActor () -> Void
 
-    init(_ title: String, handler: @escaping @MainActor () -> Void) {
+    init(_ title: String, symbol: String? = nil, handler: @escaping @MainActor () -> Void) {
         self.handler = handler
         super.init(title: title, action: #selector(run), keyEquivalent: "")
         target = self
+        if let symbol { image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil) }
     }
 
     @available(*, unavailable)
