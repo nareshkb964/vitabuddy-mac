@@ -42,5 +42,8 @@ struct QuietSettings: View {
             }
         }
         .formStyle(.grouped)
+        // Rows as wide as the window would put labels far from their switches.
+        .frame(maxWidth: 620)
+        .frame(maxWidth: .infinity)
     }
 }

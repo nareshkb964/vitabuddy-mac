@@ -207,6 +207,17 @@ final class VisitE2ETests: XCTestCase {
 
     // MARK: - Settings window
 
+    func testWindowStaysTheSameOnEveryTab() throws {
+        try launch([
+            "--e2e-steps",
+            "menu:Settings…;tab:Character;tab:Quiet Time;tab:History;tab:General;tab:Reminders;wait:0.5",
+        ])
+        waitFor("opened General", "opened Reminders", "steps done")
+        let frames = lines.filter { $0.hasPrefix("window ") }
+        XCTAssertEqual(frames.count, 5, "\(lines)")
+        XCTAssertEqual(Set(frames).count, 1, "\(frames)")
+    }
+
     func testAddedReminderIsEditedAndRemembered() throws {
         try launch([
             "--e2e-steps",

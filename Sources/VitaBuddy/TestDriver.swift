@@ -145,6 +145,10 @@
             else { return write("missing tab \(title)") }
             NSApp.sendAction(action, to: item.target, from: item)
             write("opened \(title)")
+            // Later, because a window that resizes takes a moment.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                if let frame = self.settingsWindow?.frame { self.write("window \(frame)") }
+            }
         }
 
         /// Clicks the box once with the mouse, types through the field editor as
