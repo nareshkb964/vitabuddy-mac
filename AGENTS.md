@@ -28,6 +28,7 @@ scripts/build.sh --run     # build the release app and open it
 scripts/test.sh            # unit and e2e tests (or: unit, e2e)
 scripts/lint.sh --fix      # format, then check
 scripts/icon.sh            # draw the app icon again
+scripts/dmg.sh             # make and check build/VitaBuddy-<version>.dmg
 ```
 
 Needs macOS 14 or later and Xcode with Swift 6. There are no other dependencies.

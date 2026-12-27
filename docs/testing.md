@@ -83,6 +83,10 @@ The settings window uses real system controls, which snapshots cannot draw. Capt
 build/debug/VitaBuddy.app/Contents/MacOS/VitaBuddy --reminders Tests/Samples/several-reminders.json --e2e-log build/log.txt --e2e-steps "menu:Settings…;capture:build/snapshots/settings.png"
 ```
 
+## Checking the DMG
+
+`scripts/dmg.sh` stops if the disk image is damaged, the signature is broken, or the app is not for both kinds of Mac. To see that the app starts without touching your own settings, copy it from the DMG and run its `Contents/MacOS/VitaBuddy` with `CFFIXED_USER_HOME` set to an empty folder. `arch -x86_64` in front starts the Intel version.
+
 ## Not covered by automated tests
 
 Check these by hand when you change them: plugging a real display in and out, full-screen apps, the settings window in full screen (left out because it would take over your screen), sleep and wake, dragging to reorder reminders, keyboard shortcuts, start at login, VoiceOver, a real call with the camera or microphone, a locked screen, exporting the history, how sounds and voices sound, and the real calendar and Apple Reminders with their permissions.

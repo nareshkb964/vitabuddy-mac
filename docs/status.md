@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-27
 
-**Now:** a setting for the screen the character appears on is in a pull request from `feat/choose-screen`, ready for the owner to merge.
+**Now:** version 0.8.0 is packed as a DMG. The script for it is on the branch `feat/dmg`.
 **Next:** merge it, then agree the P5 scope in [roadmap.md](roadmap.md).
 
 | Phase | State |
@@ -12,12 +12,12 @@ Last updated: 2026-12-27
 | P2: history, pause, quiet hours and calls | Merged |
 | P3: calendar | Merged |
 | P4: sound and Apple Reminders | Merged |
-| P5: ready to share | Not started |
+| P5: ready to share | Started: the DMG is done |
 
 ## Known gaps
 
 - Start at login has not been tried on a real login, because that changes the owner's Mac. It may ask for approval in System Settings, since the app is not signed with a Developer ID.
-- The app is signed for local use only. Other Macs will block it until P5 adds notarization.
+- The app is signed for local use only. Other Macs block it until the user clicks **Open Anyway**, or until P5 adds notarization.
 - VoiceOver announcements have not been checked by ear.
 - Waiting for calls was tested with a simulated camera and microphone, not in a real call. The checks themselves were run on a real Mac with both off.
 - A headset that plays and records is only told apart from one that just plays music on macOS 14.4 and later. On older versions, music through it counts as a call.

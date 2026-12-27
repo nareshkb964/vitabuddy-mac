@@ -2,6 +2,12 @@
 
 Newest first. Add an entry when a choice would surprise the next person.
 
+## 2026-12-27: the DMG
+
+- **The DMG is attached to a GitHub release, not committed.** Git keeps every version of a file forever, and each DMG is about 13 MB.
+- **One app for Apple and Intel Macs.** Nobody has to know which one to download. Other builds stay for this Mac only, which is faster.
+- **A plain window without a background picture.** Arranging it needs permission to control Finder, which a build script should not ask for.
+
 ## 2026-12-27: which screen
 
 - **The screen in use stays the default.** That is where the user is looking, and it is what the app did before.
