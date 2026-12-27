@@ -15,7 +15,8 @@ struct MenuState {
 protocol StatusItemActions: AnyObject {
     var menuState: MenuState { get }
     func remindNow(_ id: UUID)
-    func togglePause()
+    func pause(_ choice: PauseChoice)
+    func resume()
     func setInterval(_ id: UUID, minutes: Int)
     func setEnabled(_ id: UUID, _ isEnabled: Bool)
     func openSettings()
@@ -62,9 +63,18 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         let remindNow = ActionItem("Remind Me Now") { if let nowID { actions.remindNow(nowID) } }
         remindNow.isEnabled = nowID != nil && !state.isVisiting
         menu.addItem(remindNow)
-        menu.addItem(
-            ActionItem(state.isPaused ? "Resume Reminders" : "Pause Reminders") { actions.togglePause() }
-        )
+        if state.isPaused {
+            menu.addItem(ActionItem("Resume Reminders") { actions.resume() })
+        } else {
+            let choices = NSMenu()
+            for choice in PauseChoice.allCases {
+                if choice == .untilResumed { choices.addItem(.separator()) }
+                choices.addItem(ActionItem(choice.title) { actions.pause(choice) })
+            }
+            let pause = NSMenuItem(title: "Pause Reminders", action: nil, keyEquivalent: "")
+            pause.submenu = choices
+            menu.addItem(pause)
+        }
         menu.addItem(.separator())
 
         for reminder in state.reminders {

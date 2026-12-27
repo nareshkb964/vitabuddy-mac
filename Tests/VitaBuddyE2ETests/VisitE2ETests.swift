@@ -59,7 +59,7 @@ final class VisitE2ETests: XCTestCase {
     }
 
     func testPauseFromTheMenuStopsReminders() throws {
-        try launch(["--interval", "1", "--e2e-menu", "Pause Reminders"])
+        try launch(["--interval", "1", "--e2e-menu", "Pause Reminders>Until I Resume"])
         waitFor("launched")
         Thread.sleep(forTimeInterval: 3)
         XCTAssertFalse(lines.contains { $0.hasPrefix("phase") }, "\(lines)")
@@ -121,6 +121,20 @@ final class VisitE2ETests: XCTestCase {
         waitFor("launched")
         Thread.sleep(forTimeInterval: 0.5)
         XCTAssertTrue(lines.contains { $0.contains("|Tea (2 of 2)|") }, "\(lines)")
+    }
+
+    func testPauseIsRememberedAndEndsWithResume() throws {
+        try launch(["--e2e-menu", "Pause Reminders>Until Tomorrow"])
+        waitFor("launched")
+        Thread.sleep(forTimeInterval: 0.5)
+
+        quit()
+        try launch(["--interval", "0.5", "--e2e-steps", "wait:2;menu:Resume Reminders"])
+        waitFor(
+            "menu Paused until tomorrow|Remind Me Now|Resume Reminders|Water (0 of 8)|Settings…|Quit VitaBuddy"
+        )
+        XCTAssertFalse(lines.contains { $0.hasPrefix("phase") }, "\(lines)")
+        waitFor("phase walkingIn")
     }
 
     // MARK: - History

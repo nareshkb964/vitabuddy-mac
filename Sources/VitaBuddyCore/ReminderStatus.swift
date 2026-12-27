@@ -2,7 +2,8 @@ import Foundation
 
 /// The status line at the top of the menu.
 public enum ReminderStatus: Equatable, Sendable {
-    case paused
+    /// Nil means until the user resumes.
+    case paused(until: Date?)
     case visiting
     case nothingOn
     case next(name: String, date: Date)
@@ -13,18 +14,29 @@ public enum ReminderStatus: Equatable, Sendable {
         calendar: Calendar = .autoupdatingCurrent,
         locale: Locale = .autoupdatingCurrent
     ) -> String {
+        let style = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: now) ?? now
+        /// "15:30", "tomorrow at 07:00" or "Monday at 07:00".
+        func moment(_ date: Date) -> String {
+            let time = date.formatted(style.hour().minute())
+            if calendar.isDate(date, inSameDayAs: now) { return time }
+            if calendar.isDate(date, inSameDayAs: tomorrow) {
+                return date == calendar.startOfDay(for: date) ? "tomorrow" : "tomorrow at \(time)"
+            }
+            return "\(date.formatted(style.weekday(.wide))) at \(time)"
+        }
+
         switch self {
-        case .paused: return "Reminders paused"
+        case .paused(nil): return "Reminders paused"
+        case .paused(let until?): return "Paused until \(moment(until))"
         case .visiting: return "Your buddy is here"
         case .nothingOn: return "No reminders are on"
         case .next(let name, let date):
             let minutes = max(Int((date.timeIntervalSince(now) / 60).rounded(.up)), 1)
             if minutes <= 120 { return "\(name) in \(minutes) \(minutes == 1 ? "minute" : "minutes")" }
 
-            let style = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
             let time = date.formatted(style.hour().minute())
             if calendar.isDate(date, inSameDayAs: now) { return "\(name) at \(time)" }
-            let tomorrow = calendar.date(byAdding: .day, value: 1, to: now) ?? now
             if calendar.isDate(date, inSameDayAs: tomorrow) { return "\(name) tomorrow at \(time)" }
             return "\(name) on \(date.formatted(style.weekday(.wide))) at \(time)"
         }

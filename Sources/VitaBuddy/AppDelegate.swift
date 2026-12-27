@@ -53,6 +53,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // be a new one at each launch, and lose its count and history.
         save { try store.save(model.reminders) }
         observeClock()
+        if let pause = store.loadPause() { scheduler.pause(pause) }
         reschedule()
     }
 
@@ -182,11 +183,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func timerFired() {
-        if let id = scheduler.due(now: .now) {
-            remindNow(id)
-        } else {
-            refresh()
-        }
+        let wasPaused = scheduler.isPaused
+        let id = scheduler.due(now: .now)
+        // The pause may just have run out.
+        if wasPaused != scheduler.isPaused { savePause() }
+        if let id { remindNow(id) } else { refresh() }
     }
 
     private func count(_ reminder: Reminder) -> Int {
@@ -202,7 +203,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private var status: ReminderStatus {
-        if scheduler.isPaused { return .paused }
+        if let pause = scheduler.pause { return .paused(until: pause.until) }
         if buddy.isVisiting { return .visiting }
         guard let next = scheduler.next, let reminder = model.reminders[next.id] else { return .nothingOn }
         return .next(name: reminder.displayName, date: next.date)
@@ -225,9 +226,20 @@ extension AppDelegate: StatusItemActions {
         if let reminder = model.reminders[id] { summon(for: reminder, isTrial: false) }
     }
 
-    func togglePause() {
-        if scheduler.isPaused { scheduler.resume(now: .now) } else { scheduler.pause() }
+    func pause(_ choice: PauseChoice) {
+        scheduler.pause(choice.pause(now: .now, calendar: calendar))
+        savePause()
         refresh()
+    }
+
+    func resume() {
+        scheduler.resume(now: .now)
+        savePause()
+        refresh()
+    }
+
+    private func savePause() {
+        save { try store.save(scheduler.pause) }
     }
 
     func setInterval(_ id: UUID, minutes: Int) {

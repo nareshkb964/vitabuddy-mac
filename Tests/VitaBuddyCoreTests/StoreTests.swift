@@ -69,4 +69,14 @@ final class StoreTests: XCTestCase {
         try store.save(log)
         XCTAssertEqual(store.loadLog().count(for: id, now: .now, calendar: .current), 1)
     }
+
+    func testRemembersThePause() throws {
+        XCTAssertNil(store.loadPause())
+        try store.save(Pause())
+        XCTAssertEqual(store.loadPause(), Pause())
+        try store.save(Pause(until: Date(timeIntervalSince1970: 5)))
+        XCTAssertEqual(store.loadPause(), Pause(until: Date(timeIntervalSince1970: 5)))
+        try store.save(Pause?.none)
+        XCTAssertNil(store.loadPause())
+    }
 }

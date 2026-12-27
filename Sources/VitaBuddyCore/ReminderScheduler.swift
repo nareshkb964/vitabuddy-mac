@@ -27,7 +27,8 @@ public struct ReminderScheduler: Sendable {
         public var date: Date
     }
 
-    public private(set) var isPaused = false
+    public private(set) var pause: Pause?
+    public var isPaused: Bool { pause != nil }
     /// Quiet time between one visit and the next.
     private let gap: TimeInterval
     private let calendar: Calendar
@@ -50,15 +51,19 @@ public struct ReminderScheduler: Sendable {
             .min { $0.date < $1.date }
     }
 
-    /// When to call `due(now:)` again. Nil while paused, during a visit, or with nothing to do.
+    /// When to call `due(now:)` again. Nil during a visit or with nothing to do.
+    /// While paused, this is the end of the pause.
     public var wakeDate: Date? {
-        guard visiting == nil, let next else { return nil }
+        guard visiting == nil else { return nil }
+        if let pause { return pause.until }
+        guard let next else { return nil }
         return max(next.date, earliestVisit)
     }
 
     /// The reminder to show now, if any. Those that came due while the Mac
     /// slept and no longer fit their schedule move on to their next time.
     public mutating func due(now: Date) -> UUID? {
+        if let until = pause?.until, now >= until { resume(now: now) }
         while let wakeDate, now >= wakeDate, let next, let item = items.first(where: { $0.id == next.id }) {
             if snoozed.contains(item.id) || item.schedule.allows(now, dueAt: next.date, calendar: calendar) {
                 return item.id
@@ -106,8 +111,8 @@ public struct ReminderScheduler: Sendable {
         }
     }
 
-    public mutating func pause() {
-        isPaused = true
+    public mutating func pause(_ pause: Pause = Pause()) {
+        self.pause = pause
         dueDates = [:]
         snoozed = []
     }
@@ -115,7 +120,7 @@ public struct ReminderScheduler: Sendable {
     /// Starts every reminder afresh.
     public mutating func resume(now: Date) {
         guard isPaused else { return }
-        isPaused = false
+        pause = nil
         replan(now: now)
     }
 

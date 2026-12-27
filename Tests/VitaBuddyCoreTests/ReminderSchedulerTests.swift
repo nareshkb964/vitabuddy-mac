@@ -181,4 +181,16 @@ final class ReminderSchedulerTests: XCTestCase {
         // Late on the same day still counts.
         XCTAssertEqual(scheduler.due(now: midnight.addingTimeInterval(86_400 + 50_000)), water.id)
     }
+
+    // MARK: - Timed pause
+
+    func testTimedPauseEndsByItselfWithFullIntervals() {
+        scheduler.pause(Pause(until: after(600)))
+        XCTAssertEqual(scheduler.wakeDate, after(600))
+        XCTAssertNil(scheduler.due(now: after(599)))
+        XCTAssertTrue(scheduler.isPaused)
+        XCTAssertNil(scheduler.due(now: after(600)))
+        XCTAssertFalse(scheduler.isPaused)
+        XCTAssertEqual(scheduler.next, .init(id: water.id, date: after(660)))
+    }
 }
