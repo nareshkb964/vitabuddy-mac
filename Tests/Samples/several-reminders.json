@@ -1,0 +1,26 @@
+[
+    {
+        "name": "Water",
+        "question": "Time to drink water!",
+        "detail": "Will you have a glass now?",
+        "intervalMinutes": 1
+    },
+    {
+        "name": "Stretch",
+        "question": "Time to stretch!",
+        "detail": "Stand up and reach for the ceiling.",
+        "yesLabel": "I did it",
+        "noLabel": "Not now",
+        "yesReply": "Feels good, right?",
+        "noReply": "Your back will miss it.",
+        "intervalMinutes": 1
+    },
+    {
+        "name": "Rest Eyes",
+        "question": "Look at something far away",
+        "responseMode": "single",
+        "yesLabel": "Done",
+        "yesReply": "Nice and fresh!",
+        "intervalMinutes": 2
+    }
+]

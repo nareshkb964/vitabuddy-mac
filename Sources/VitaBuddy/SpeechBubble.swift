@@ -3,6 +3,7 @@ import VitaBuddyCore
 
 struct SpeechBubble: View {
     let phase: Phase
+    let reminder: Reminder
     let onAnswer: (Answer) -> Void
     let onButtonFrames: ([Answer: CGRect]) -> Void
 
@@ -12,25 +13,35 @@ struct SpeechBubble: View {
             bubble {
                 VStack(spacing: 10) {
                     VStack(spacing: 2) {
-                        Text("Time to drink water!").font(.headline).foregroundStyle(Theme.title)
-                        Text("Will you have a glass now?").font(.subheadline).foregroundStyle(Theme.detail)
+                        text(reminder.question, font: .headline, color: Theme.title)
+                        if !reminder.detail.isEmpty {
+                            text(reminder.detail, font: .subheadline, color: Theme.detail)
+                        }
                     }
                     HStack(spacing: 8) {
-                        button("No", .no)
-                        button("Yes", .yes)
+                        ForEach(reminder.answers, id: \.self) { answer in
+                            button(reminder.label(for: answer), answer)
+                        }
                     }
                 }
                 .onPreferenceChange(ButtonFrames.self) { frames in
                     MainActor.assumeIsolated { onButtonFrames(frames) }
                 }
             }
-        case .reacting(.happy):
-            bubble { Text("Yay! Cheers to you!").font(.headline).foregroundStyle(Theme.title) }
-        case .reacting(.sad):
-            bubble { Text("Oh… maybe next time.").font(.headline).foregroundStyle(Theme.title) }
+        case .reacting(let mood) where !reminder.reply(for: mood).isEmpty:
+            bubble { text(reminder.reply(for: mood), font: .headline, color: Theme.title) }
         default:
             EmptyView()
         }
+    }
+
+    /// The user writes these, so long ones wrap to two lines and are then cut.
+    private func text(_ string: String, font: Font, color: Color) -> some View {
+        Text(string)
+            .font(font)
+            .foregroundStyle(color)
+            .multilineTextAlignment(.center)
+            .lineLimit(2)
     }
 
     private func bubble(@ViewBuilder content: () -> some View) -> some View {
@@ -44,7 +55,8 @@ struct SpeechBubble: View {
                     .stroke(Theme.bubbleBorder, lineWidth: 1)
                     .shadow(color: .black.opacity(0.2), radius: 8, y: 3)
             }
-            .fixedSize()
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 12)
     }
 
     private func button(_ title: String, _ answer: Answer) -> some View {
@@ -69,7 +81,9 @@ private struct AnswerButtonStyle: ButtonStyle {
         configuration.label
             .font(.body.weight(.semibold))
             .foregroundStyle(isPrimary ? Theme.primaryButtonText : Theme.secondaryButtonText)
-            .frame(width: 84, height: 30)
+            .lineLimit(1)
+            .padding(.horizontal, 10)
+            .frame(minWidth: 84, minHeight: 30, maxHeight: 30)
             .background(isPrimary ? Theme.primaryButton : Theme.secondaryButton, in: .capsule)
             .contentShape(.capsule)
             .opacity(configuration.isPressed ? 0.7 : 1)

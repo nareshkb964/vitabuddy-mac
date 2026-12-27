@@ -4,55 +4,121 @@ import XCTest
 
 final class ReminderSchedulerTests: XCTestCase {
     private let start = Date(timeIntervalSince1970: 1_000_000)
-    private lazy var scheduler = ReminderScheduler(interval: 60, now: start)
+    private let water = ReminderScheduler.Item(id: UUID(), interval: 60)
+    private let stretch = ReminderScheduler.Item(id: UUID(), interval: 100)
+    private var scheduler = ReminderScheduler(gap: 5)
+
+    override func setUp() {
+        scheduler.update([water, stretch], now: start)
+    }
 
     private func after(_ seconds: TimeInterval) -> Date { start.addingTimeInterval(seconds) }
 
+    // MARK: - One reminder
+
     func testDueOnlyOnceIntervalHasPassed() {
-        XCTAssertFalse(scheduler.isDue(now: after(59)))
-        XCTAssertTrue(scheduler.isDue(now: after(60)))
-        XCTAssertTrue(scheduler.isDue(now: after(5000)))
+        XCTAssertNil(scheduler.due(now: after(59)))
+        XCTAssertEqual(scheduler.due(now: after(60)), water.id)
+        XCTAssertEqual(scheduler.wakeDate, after(60))
     }
 
-    func testCountdownStopsDuringVisitAndRestartsAfterIt() {
-        scheduler.visitStarted()
-        XCTAssertNil(scheduler.nextFire)
-        XCTAssertFalse(scheduler.isDue(now: after(5000)))
-        scheduler.visitEnded(now: after(100))
-        XCTAssertEqual(scheduler.nextFire, after(160))
+    func testVisitedReminderRestartsWhenTheVisitEnds() {
+        scheduler.update([water], now: start)
+        scheduler.visitStarted(water.id)
+        XCTAssertNil(scheduler.wakeDate)
+        XCTAssertNil(scheduler.due(now: after(5000)))
+        scheduler.visitEnded(now: after(70))
+        XCTAssertEqual(scheduler.wakeDate, after(130))
     }
 
-    func testPauseStopsAndResumeStartsFullInterval() {
+    // MARK: - Taking turns
+
+    func testReminderDueDuringAVisitWaitsForTheEndAndTheGap() {
+        scheduler.visitStarted(water.id)
+        XCTAssertNil(scheduler.due(now: after(110)))
+        scheduler.visitEnded(now: after(120))
+        XCTAssertNil(scheduler.due(now: after(124)))
+        XCTAssertEqual(scheduler.wakeDate, after(125))
+        XCTAssertEqual(scheduler.due(now: after(125)), stretch.id)
+    }
+
+    func testLongestWaitingGoesFirst() {
+        // Both came due while the Mac slept.
+        XCTAssertEqual(scheduler.due(now: after(5000)), water.id)
+        scheduler.visitStarted(water.id)
+        scheduler.visitEnded(now: after(5010))
+        XCTAssertEqual(scheduler.due(now: after(5015)), stretch.id)
+        scheduler.visitStarted(stretch.id)
+        scheduler.visitEnded(now: after(5025))
+        XCTAssertNil(scheduler.due(now: after(5030)))
+    }
+
+    func testTiesFollowListOrder() {
+        let twin = ReminderScheduler.Item(id: UUID(), interval: 60)
+        scheduler = ReminderScheduler()
+        scheduler.update([twin, water], now: start)
+        XCTAssertEqual(scheduler.due(now: after(60)), twin.id)
+    }
+
+    // MARK: - Pausing
+
+    func testPauseStopsAllAndResumeStartsFullIntervals() {
         scheduler.pause()
-        XCTAssertFalse(scheduler.isDue(now: after(5000)))
+        XCTAssertNil(scheduler.due(now: after(5000)))
         scheduler.resume(now: after(5000))
-        XCTAssertEqual(scheduler.nextFire, after(5060))
+        XCTAssertEqual(scheduler.next, .init(id: water.id, date: after(5060)))
     }
 
     func testResumeWhenNotPausedKeepsCountdown() {
         scheduler.resume(now: after(30))
-        XCTAssertEqual(scheduler.nextFire, after(60))
+        XCTAssertEqual(scheduler.wakeDate, after(60))
     }
 
-    func testStaysPausedAfterManualVisit() {
+    func testStaysPausedAfterManualVisitAndEdits() {
         scheduler.pause()
-        scheduler.visitStarted()
+        scheduler.visitStarted(water.id)
         scheduler.visitEnded(now: after(10))
-        XCTAssertNil(scheduler.nextFire)
+        scheduler.update([water, .init(id: stretch.id, interval: 20)], now: after(11))
+        XCTAssertNil(scheduler.wakeDate)
     }
 
-    func testChangesDuringVisitDoNotStartCountdown() {
-        scheduler.visitStarted()
-        scheduler.setInterval(120, now: after(5))
+    func testPauseAndResumeDuringVisitDoesNotRestartTheVisitedOne() {
+        scheduler.visitStarted(water.id)
         scheduler.pause()
-        scheduler.resume(now: after(6))
-        XCTAssertNil(scheduler.nextFire)
-        scheduler.visitEnded(now: after(10))
-        XCTAssertEqual(scheduler.nextFire, after(130))
+        scheduler.resume(now: after(10))
+        XCTAssertEqual(scheduler.next, .init(id: stretch.id, date: after(110)))
+        scheduler.visitEnded(now: after(20))
+        XCTAssertEqual(scheduler.next, .init(id: water.id, date: after(80)))
     }
 
-    func testNewIntervalRestartsCountdown() {
-        scheduler.setInterval(120, now: after(30))
-        XCTAssertEqual(scheduler.nextFire, after(150))
+    // MARK: - Editing
+
+    func testNewIntervalRestartsOnlyThatReminder() {
+        scheduler.update([.init(id: water.id, interval: 300), stretch], now: after(30))
+        XCTAssertEqual(scheduler.next, .init(id: stretch.id, date: after(100)))
+        scheduler.update([.init(id: water.id, interval: 300)], now: after(40))
+        XCTAssertEqual(scheduler.next, .init(id: water.id, date: after(330)))
+    }
+
+    func testRemovedReminderNeverComesAndReturnsWithAFullInterval() {
+        scheduler.update([stretch], now: after(10))
+        XCTAssertEqual(scheduler.due(now: after(5000)), stretch.id)
+        scheduler.update([stretch, water], now: after(20))
+        XCTAssertEqual(scheduler.next, .init(id: water.id, date: after(80)))
+    }
+
+    func testReminderRemovedDuringItsVisitDoesNotComeBack() {
+        scheduler.visitStarted(water.id)
+        scheduler.update([], now: after(5))
+        scheduler.visitEnded(now: after(10))
+        XCTAssertNil(scheduler.next)
+    }
+
+    func testNewIntervalDuringItsVisitCountsFromTheEnd() {
+        scheduler.visitStarted(water.id)
+        scheduler.update([.init(id: water.id, interval: 30)], now: after(5))
+        XCTAssertNil(scheduler.next)
+        scheduler.visitEnded(now: after(10))
+        XCTAssertEqual(scheduler.wakeDate, after(40))
     }
 }

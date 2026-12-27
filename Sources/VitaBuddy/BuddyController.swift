@@ -8,11 +8,14 @@ import VitaBuddyCore
 @Observable
 final class BuddyModel {
     var phase: Phase
+    /// What this visit is about. A copy, so edits do not change the bubble mid-visit.
+    var reminder: Reminder
     /// Button frames in the panel, top-left origin. Used by the test driver.
     @ObservationIgnored var buttonFrames: [Answer: CGRect] = [:]
 
-    init(phase: Phase = .hidden) {
+    init(phase: Phase = .hidden, reminder: Reminder = .water()) {
         self.phase = phase
+        self.reminder = reminder
     }
 }
 
@@ -36,9 +39,10 @@ final class BuddyController {
 
     var isVisiting: Bool { director.phase != .hidden }
 
-    func summon() {
+    func summon(for reminder: Reminder) {
         guard let screen = NSScreen.main ?? NSScreen.screens.first, director.summon() else { return }
         path = WalkPath(screen: screen.frame, groundY: screen.visibleFrame.minY, size: BuddyView.size)
+        model.reminder = reminder
         publishPhase()
         placePanel()
         panel.orderFrontRegardless()

@@ -3,7 +3,7 @@ import VitaBuddyCore
 
 /// The whole panel: speech bubble above, character below.
 struct BuddyView: View {
-    static let size = CGSize(width: 260, height: 310)
+    static let size = CGSize(width: 280, height: 350)
 
     let model: BuddyModel
     /// Set only for snapshots; live drawing follows the clock.
@@ -13,7 +13,9 @@ struct BuddyView: View {
     var body: some View {
         VStack(spacing: 6) {
             Spacer(minLength: 0)
-            SpeechBubble(phase: model.phase, onAnswer: onAnswer) { model.buttonFrames = $0 }
+            SpeechBubble(phase: model.phase, reminder: model.reminder, onAnswer: onAnswer) {
+                model.buttonFrames = $0
+            }
             character
         }
         .frame(width: Self.size.width, height: Self.size.height)

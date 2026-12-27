@@ -5,15 +5,17 @@ struct MenuState {
     var status: String
     var isPaused: Bool
     var isVisiting: Bool
-    var intervalMinutes: Int
+    var reminders: [Reminder]
+    var nextID: UUID?
 }
 
 @MainActor
 protocol StatusItemActions: AnyObject {
     var menuState: MenuState { get }
-    func remindNow()
+    func remindNow(_ id: UUID)
     func togglePause()
-    func setInterval(minutes: Int)
+    func setInterval(_ id: UUID, minutes: Int)
+    func setEnabled(_ id: UUID, _ isEnabled: Bool)
 }
 
 /// The menu-bar icon and its menu, rebuilt each time it opens.
@@ -43,7 +45,8 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
-        guard let state = actions?.menuState else { return }
+        guard let actions else { return }
+        let state = actions.menuState
         menu.removeAllItems()
 
         let status = NSMenuItem(title: state.status, action: nil, keyEquivalent: "")
@@ -51,20 +54,24 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         menu.addItem(status)
         menu.addItem(.separator())
 
-        add("Remind Me Now", #selector(remindNow), to: menu).isEnabled = !state.isVisiting
-        add(state.isPaused ? "Resume Reminders" : "Pause Reminders", #selector(togglePause), to: menu)
-
-        let intervals = NSMenu()
-        for minutes in SettingsStore.intervalChoices {
-            let choice = add("\(minutes) Minutes", #selector(chooseInterval), to: intervals)
-            choice.tag = minutes
-            choice.state = minutes == state.intervalMinutes ? .on : .off
-        }
-        let every = NSMenuItem(title: "Remind Me Every", action: nil, keyEquivalent: "")
-        every.submenu = intervals
-        menu.addItem(every)
-
+        // While paused nothing is next, so fall back to the first one.
+        let nowID = state.nextID ?? (state.reminders.first(where: \.isEnabled) ?? state.reminders.first)?.id
+        let remindNow = ActionItem("Remind Me Now") { if let nowID { actions.remindNow(nowID) } }
+        remindNow.isEnabled = nowID != nil && !state.isVisiting
+        menu.addItem(remindNow)
+        menu.addItem(
+            ActionItem(state.isPaused ? "Resume Reminders" : "Pause Reminders") { actions.togglePause() }
+        )
         menu.addItem(.separator())
+
+        for reminder in state.reminders {
+            let item = NSMenuItem(title: reminder.name, action: nil, keyEquivalent: "")
+            item.state = reminder.isEnabled ? .on : .off
+            item.submenu = submenu(for: reminder, isVisiting: state.isVisiting, actions: actions)
+            menu.addItem(item)
+        }
+        if !state.reminders.isEmpty { menu.addItem(.separator()) }
+
         let quit = NSMenuItem(
             title: "Quit VitaBuddy",
             action: #selector(NSApplication.terminate),
@@ -74,15 +81,50 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         menu.addItem(quit)
     }
 
-    @discardableResult
-    private func add(_ title: String, _ action: Selector, to menu: NSMenu) -> NSMenuItem {
-        let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
-        item.target = self
-        menu.addItem(item)
-        return item
+    private func submenu(
+        for reminder: Reminder,
+        isVisiting: Bool,
+        actions: StatusItemActions
+    ) -> NSMenu {
+        let id = reminder.id
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+
+        let toggle = ActionItem("Turned On") { actions.setEnabled(id, !reminder.isEnabled) }
+        toggle.state = reminder.isEnabled ? .on : .off
+        menu.addItem(toggle)
+
+        let now = ActionItem("Remind Me Now") { actions.remindNow(id) }
+        now.isEnabled = !isVisiting
+        menu.addItem(now)
+
+        let intervals = NSMenu()
+        for minutes in Set(Reminder.intervalChoices + [reminder.intervalMinutes]).sorted() {
+            let choice = ActionItem("\(minutes) Minutes") { actions.setInterval(id, minutes: minutes) }
+            choice.state = minutes == reminder.intervalMinutes ? .on : .off
+            intervals.addItem(choice)
+        }
+        let every = NSMenuItem(title: "Remind Me Every", action: nil, keyEquivalent: "")
+        every.submenu = intervals
+        menu.addItem(every)
+        return menu
+    }
+}
+
+/// A menu item that runs a closure.
+private final class ActionItem: NSMenuItem {
+    private let handler: @MainActor () -> Void
+
+    init(_ title: String, handler: @escaping @MainActor () -> Void) {
+        self.handler = handler
+        super.init(title: title, action: #selector(run), keyEquivalent: "")
+        target = self
     }
 
-    @objc private func remindNow() { actions?.remindNow() }
-    @objc private func togglePause() { actions?.togglePause() }
-    @objc private func chooseInterval(_ sender: NSMenuItem) { actions?.setInterval(minutes: sender.tag) }
+    @available(*, unavailable)
+    required init(coder: NSCoder) {
+        fatalError("Not used")
+    }
+
+    @MainActor @objc private func run() { handler() }
 }

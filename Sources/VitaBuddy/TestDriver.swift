@@ -8,7 +8,8 @@
     ///
     /// - `--e2e-log <file>`: writes one line per event.
     /// - `--e2e-answer yes|no`: clicks that button once the question shows.
-    /// - `--e2e-menu <title>`: picks that menu item right after launch.
+    /// - `--e2e-menu <title>`: picks that menu item right after launch. Use `>` for
+    ///   submenus, as in `Water>Remind Me Now`.
     /// - `--snapshots <folder>`: renders every phase as PNG, then quits.
     @MainActor
     final class TestDriver {
@@ -37,6 +38,7 @@
         }
 
         private func phaseChanged(to phase: Phase) {
+            if phase == .walkingIn { write("reminder \(buddy.model.reminder.name)") }
             write("phase \(phase)")
             guard phase == .asking else { return }
             // Give SwiftUI a moment to lay the buttons out.
@@ -73,14 +75,20 @@
             write("clicked \(answer)")
         }
 
-        private func pickMenuItem(_ title: String) {
-            let menu = statusItem.menu
+        private func pickMenuItem(_ path: String) {
+            var menu = statusItem.menu
             statusItem.menuNeedsUpdate(menu)
             write("menu \(menu.items.map(\.title).filter { !$0.isEmpty }.joined(separator: "|"))")
-            guard let index = menu.items.firstIndex(where: { $0.title == title }) else {
-                return write("missing menu item \(title)")
+            for title in path.split(separator: ">") {
+                guard let index = menu.items.firstIndex(where: { $0.title == title }) else {
+                    return write("missing menu item \(title)")
+                }
+                if let submenu = menu.items[index].submenu {
+                    menu = submenu
+                } else {
+                    menu.performActionForItem(at: index)
+                }
             }
-            menu.performActionForItem(at: index)
         }
 
         private func write(_ line: String) {
@@ -96,9 +104,26 @@
             ]
             for (mode, name) in [("day", NSAppearance.Name.aqua), ("night", .darkAqua)] {
                 NSApp.appearance = NSAppearance(named: name)
+                let long = Reminder(
+                    name: "Stretch",
+                    question: "You have been sitting for a while, time to stretch!",
+                    detail: "Stand up, reach for the ceiling and hold it for ten seconds.",
+                    yesLabel: "I did it",
+                    noLabel: "Not now"
+                )
+                let single = Reminder(
+                    name: "Eyes",
+                    question: "Rest your eyes",
+                    responseMode: .single,
+                    yesLabel: "Done"
+                )
                 let row = HStack(spacing: 0) {
                     ForEach(phases, id: \.0) { _, phase, time in
                         BuddyView(model: BuddyModel(phase: phase), fixedTime: time) { _ in }
+                    }
+                    ForEach([long, single]) { reminder in
+                        let model = BuddyModel(phase: .asking, reminder: reminder)
+                        BuddyView(model: model, fixedTime: 0.1) { _ in }
                     }
                 }
                 .background(mode == "day" ? Color(white: 0.9) : Color(white: 0.2))
