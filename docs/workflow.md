@@ -21,6 +21,15 @@ Turn them on once per clone with `scripts/setup.sh`.
 
 If a hook fails, fix the cause. Do not use `--no-verify`.
 
+## Making a release
+
+1. Raise both `CFBundleShortVersionString` and `CFBundleVersion` in `Resources/Info.plist`.
+2. Run `scripts/dmg.sh`. It builds for Apple and Intel Macs, makes `build/VitaBuddy-<version>.dmg`, and checks the signature and both versions inside.
+3. Copy the file to `releases/` and commit it.
+4. Attach the same file to a GitHub release named `v<version>`.
+
+The app is not notarized, so other Macs block it until the user allows it. The steps are in the [README](../README.md).
+
 ## Signing on your own Mac
 
 macOS ties the permissions for the calendar and Apple Reminders to the app's signature. Without a certificate the signature changes with every build, so macOS probably asks again each time. A free certificate should fix that:

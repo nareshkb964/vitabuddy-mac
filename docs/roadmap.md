@@ -45,7 +45,8 @@ Agreed defaults:
 
 ## P5: ready to share (proposed)
 
-- Developer ID signing, notarization and a DMG
+- A DMG, for Apple and Intel Macs (done)
+- Developer ID signing and notarization, which need a paid Apple developer account
 - Automatic updates
 - Checks on GitHub for every pull request
 

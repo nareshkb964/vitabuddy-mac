@@ -1,23 +1,34 @@
 #!/bin/bash
 # Builds build/<config>/VitaBuddy.app.
-# Usage: scripts/build.sh [--debug] [--run]
+# Usage: scripts/build.sh [--debug | --universal] [--run]
+# --universal builds build/universal/VitaBuddy.app, for Apple and Intel Macs.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 config=release
+folder=
+archs=()
 run=false
 for arg in "$@"; do
     case "$arg" in
         --debug) config=debug ;;
+        --universal) folder=universal; archs=(--arch arm64 --arch x86_64) ;;
         --run) run=true ;;
-        *) echo "Usage: scripts/build.sh [--debug] [--run]" >&2; exit 2 ;;
+        *) echo "Usage: scripts/build.sh [--debug | --universal] [--run]" >&2; exit 2 ;;
     esac
 done
 
-swift build --configuration "$config" --product VitaBuddy
-binary="$(swift build --configuration "$config" --show-bin-path)/VitaBuddy"
+if [ "$config" = debug ] && [ -n "$folder" ]; then
+    echo "Choose --debug or --universal, not both" >&2
+    exit 2
+fi
 
-app="build/$config/VitaBuddy.app"
+# The odd form keeps an empty list from being an error in the bash of macOS.
+options=(--configuration "$config" ${archs[@]+"${archs[@]}"})
+swift build "${options[@]}" --product VitaBuddy
+binary="$(swift build "${options[@]}" --show-bin-path)/VitaBuddy"
+
+app="build/${folder:-$config}/VitaBuddy.app"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp Resources/Info.plist "$app/Contents/Info.plist"

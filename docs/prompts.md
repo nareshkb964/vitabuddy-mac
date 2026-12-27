@@ -178,3 +178,19 @@ I am not able see in the preview only fix static image is comeing, and if we nee
 ```text
 merged, user can have multiple screen, on which screen this reminder will show i need that setting also option may like all screen selected screen main screen etc
 ```
+
+## 23. 2026-12-27: a DMG
+
+```text
+merged, lets create a .dmg file and push it
+```
+
+## 24. 2026-12-27: the DMG in git
+
+```text
+I want share url, can you please attach to git?
+```
+
+```text
+I will make this repo public latter, just attach the build
+```
