@@ -21,6 +21,7 @@ app="build/$config/VitaBuddy.app"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp Resources/Info.plist "$app/Contents/Info.plist"
+if [ -f Resources/AppIcon.icns ]; then cp Resources/AppIcon.icns "$app/Contents/Resources/"; fi
 cp "$binary" "$app/Contents/MacOS/VitaBuddy"
 
 # Ad-hoc signature: enough to run on this Mac, not to give to other people.
