@@ -7,10 +7,10 @@ import VitaBuddyCore
 @MainActor
 final class SettingsWindowController {
     private let window: NSWindow
+    private let panes = PanesController()
 
     /// - Parameter onTry: shows a reminder on screen without counting it.
     init(model: AppModel, onTry: @escaping (Reminder) -> Void) {
-        let panes = PanesController()
         panes.tabStyle = .toolbar
         panes.add(
             "Reminders",
@@ -31,6 +31,12 @@ final class SettingsWindowController {
             QuietSettings(model: model)
         )
         panes.add(
+            "History",
+            symbol: "chart.bar",
+            size: CGSize(width: 860, height: 640),
+            HistorySettings(model: model)
+        )
+        panes.add(
             "General",
             symbol: "gearshape",
             size: CGSize(width: 500, height: 190),
@@ -45,7 +51,11 @@ final class SettingsWindowController {
         window.center()
     }
 
-    func show() {
+    /// - Parameter pane: nil keeps the one that was open last.
+    func show(_ pane: String? = nil) {
+        if let index = panes.tabViewItems.firstIndex(where: { $0.label == pane }) {
+            panes.selectedTabViewItemIndex = index
+        }
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
     }

@@ -48,6 +48,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // Quiet hours may have changed.
             reschedule()
         }
+        model.onDeleteHistory = { [weak self] in self?.deleteHistory($0) }
         #if DEBUG
             if CommandLine.arguments.contains("--night") {
                 NSApp.appearance = NSAppearance(named: .darkAqua)
@@ -199,6 +200,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         save { try historyFile.add(visit) }
     }
 
+    private func deleteHistory(_ id: UUID?) {
+        save {
+            try historyFile.delete(id)
+            model.history.visits.removeAll { id == nil || $0.reminder == id }
+        }
+    }
+
     // MARK: - Schedule
 
     /// Gives the scheduler the reminders that are on. Unchanged ones keep their countdown.
@@ -303,6 +311,10 @@ extension AppDelegate: StatusItemActions {
 
     private func savePause() {
         save { try store.save(scheduler.pause) }
+    }
+
+    func openHistory() {
+        settingsWindow.show("History")
     }
 
     func setInterval(_ id: UUID, minutes: Int) {

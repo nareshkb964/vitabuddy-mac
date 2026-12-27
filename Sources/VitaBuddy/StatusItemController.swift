@@ -19,6 +19,7 @@ protocol StatusItemActions: AnyObject {
     func resume()
     func setInterval(_ id: UUID, minutes: Int)
     func setEnabled(_ id: UUID, _ isEnabled: Bool)
+    func openHistory()
     func openSettings()
 }
 
@@ -86,6 +87,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         }
         if !state.reminders.isEmpty { menu.addItem(.separator()) }
 
+        menu.addItem(ActionItem("History…") { actions.openHistory() })
         let settings = ActionItem("Settings…") { actions.openSettings() }
         settings.keyEquivalent = ","
         menu.addItem(settings)

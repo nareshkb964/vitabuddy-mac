@@ -51,7 +51,7 @@ final class VisitE2ETests: XCTestCase {
         XCTAssertTrue(
             lines.contains {
                 $0.hasSuffix(
-                    "|Remind Me Now|Pause Reminders|Water (0 of 8)|Settings…|Quit VitaBuddy"
+                    "|Remind Me Now|Pause Reminders|Water (0 of 8)|History…|Settings…|Quit VitaBuddy"
                 )
             },
             "\(lines)"
@@ -131,7 +131,7 @@ final class VisitE2ETests: XCTestCase {
         quit()
         try launch(["--interval", "0.5", "--e2e-steps", "wait:2;menu:Resume Reminders"])
         waitFor(
-            "menu Paused until tomorrow|Remind Me Now|Resume Reminders|Water (0 of 8)|Settings…|Quit VitaBuddy"
+            "menu Paused until tomorrow|Remind Me Now|Resume Reminders|Water (0 of 8)|History…|Settings…|Quit VitaBuddy"
         )
         XCTAssertFalse(lines.contains { $0.hasPrefix("phase") }, "\(lines)")
         waitFor("phase walkingIn")
@@ -142,7 +142,7 @@ final class VisitE2ETests: XCTestCase {
     func testReminderWaitsForTheEndOfACall() throws {
         try launch([
             "--interval", "1",
-            "--e2e-steps", "around:camera;wait:2.5;menu:Settings…;around:none",
+            "--e2e-steps", "around:camera;wait:2.5;menu:History…;around:none",
         ])
         waitFor("steps done")
         XCTAssertTrue(lines.contains { $0.hasPrefix("menu Waiting: camera in use|") }, "\(lines)")
@@ -183,7 +183,7 @@ final class VisitE2ETests: XCTestCase {
 
     // MARK: - History
 
-    func testEveryAnswerIsKept() throws {
+    func testEveryAnswerIsKeptShownAndDeleted() throws {
         try launch(["--e2e-menu", "Remind Me Now", "--e2e-answer", "yes"])
         waitFor("clicked yes", "phase hidden")
         quit()
@@ -192,9 +192,15 @@ final class VisitE2ETests: XCTestCase {
         XCTAssertEqual(outcomes, ["yes", "noAnswer"])
 
         quit()
-        try launch(["--e2e-menu", "Settings…"])
-        waitFor("launched")
-        Thread.sleep(forTimeInterval: 0.5)
+        try launch([
+            "--e2e-steps",
+            "menu:History…;row:2;find:Yes: 1 of 2;find:Yes Rate: 50%;press:history-earlier;find:Yes: 0 of 0;"
+                + "press:history-later;click:Month;find:Yes: 1 of 2;press:delete-history;press:confirm-delete-history;wait:0.5;find:Yes: 0 of 0;"
+                + "menu:History…",
+        ])
+        waitFor("found Yes: 1 of 2", "found Yes: 0 of 0", "pressed confirm-delete-history", "steps done")
+        assertNothingMissing()
+        XCTAssertEqual(outcomes, [])
         // Today's goal keeps its count.
         XCTAssertTrue(lines.last { $0.hasPrefix("menu") }?.contains("Water (1 of 8)") == true, "\(lines)")
     }
@@ -213,7 +219,7 @@ final class VisitE2ETests: XCTestCase {
         quit()
         try launch(["--e2e-menu", "Yoga>Remind Me Every>25 minutes"])
         waitFor(
-            "menu Yoga in 25 minutes|Remind Me Now|Pause Reminders|Water (0 of 8)|Yoga (0 of 4)|Settings…"
+            "menu Yoga in 25 minutes|Remind Me Now|Pause Reminders|Water (0 of 8)|Yoga (0 of 4)|History…|Settings…"
                 + "|Quit VitaBuddy"
         )
         assertNothingMissing()
@@ -281,7 +287,7 @@ final class VisitE2ETests: XCTestCase {
         waitFor("steps done")
         XCTAssertTrue(
             lines.contains(
-                "menu No reminders are on|Remind Me Now|Pause Reminders|Settings…|Quit VitaBuddy"
+                "menu No reminders are on|Remind Me Now|Pause Reminders|History…|Settings…|Quit VitaBuddy"
             ),
             "\(lines)"
         )

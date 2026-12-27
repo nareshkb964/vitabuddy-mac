@@ -17,6 +17,8 @@ final class AppModel {
     var history: History
     @ObservationIgnored var onRemindersChange: (() -> Void)?
     @ObservationIgnored var onSettingsChange: (() -> Void)?
+    /// Deletes one reminder's history, or all of it.
+    @ObservationIgnored var onDeleteHistory: ((UUID?) -> Void)?
 
     init(reminders: [Reminder], settings: AppSettings, history: History) {
         self.reminders = reminders

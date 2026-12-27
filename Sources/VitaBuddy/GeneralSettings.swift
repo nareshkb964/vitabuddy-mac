@@ -24,7 +24,7 @@ struct GeneralSettings: View {
             Section {
                 LabeledContent("Version", value: version)
             } footer: {
-                Text("Your reminders stay on this Mac. VitaBuddy never goes online.")
+                Text("Your reminders and history stay on this Mac. VitaBuddy never goes online.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
