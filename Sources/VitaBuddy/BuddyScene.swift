@@ -81,9 +81,25 @@ private struct AnimatedCharacter: View {
             CharacterView(kind: scene.character, pose: Pose(scene: scene, time: time))
         } else {
             TimelineView(.animation(paused: scene.phase == .hidden)) { context in
-                let time = context.date.timeIntervalSinceReferenceDate
-                CharacterView(kind: scene.character, pose: Pose(scene: scene, time: time))
+                let pose = Pose(scene: scene, time: context.date.timeIntervalSinceReferenceDate)
+                #if DEBUG
+                    let _ = DrawnFrames.record(pose)
+                #endif
+                CharacterView(kind: scene.character, pose: pose)
             }
         }
     }
 }
+
+#if DEBUG
+    /// What was really drawn, for the e2e tests.
+    @MainActor
+    enum DrawnFrames {
+        static var standing = 0
+        static var walking = 0
+
+        static func record(_ pose: Pose) {
+            if pose.step == nil { standing += 1 } else { walking += 1 }
+        }
+    }
+#endif

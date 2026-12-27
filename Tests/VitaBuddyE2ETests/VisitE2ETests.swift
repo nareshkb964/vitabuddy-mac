@@ -612,6 +612,17 @@ final class VisitE2ETests: XCTestCase {
         }
     }
 
+    /// Also when it stops in the middle of the screen, where it once hung still.
+    func testPreviewWalksByItself() throws {
+        try launch([
+            "--e2e-steps",
+            "menu:Settings…;tab:Character;choose:enter-menu=Left;choose:stop-menu=Centre;frames:7",
+        ])
+        waitFor("steps done")
+        XCTAssertTrue(lines.contains("moves standing=true walking=true"), "\(lines)")
+        assertNothingMissing()
+    }
+
     func testStillModeFadesInstead() throws {
         try launch([
             "--e2e-answer", "no",

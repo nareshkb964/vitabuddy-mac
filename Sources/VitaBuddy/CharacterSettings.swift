@@ -5,7 +5,14 @@ import VitaBuddyCore
 struct CharacterSettings: View {
     @Bindable var model: AppModel
     let onTry: (Reminder) -> Void
-    @State private var phase = Phase.asking
+    /// The only moment the preview shows. Nil plays a whole visit, over and over.
+    @State private var chosen: Phase?
+    @State private var playing = Phase.walkingIn
+
+    private static let visit: [(phase: Phase, seconds: Double)] = [
+        (.walkingIn, 2.5), (.asking, 3), (.reacting(.happy), 2), (.walkingOut(.happy), 2),
+        (.walkingIn, 2.5), (.asking, 3), (.reacting(.sad), 2), (.walkingOut(.sad), 2),
+    ]
 
     var body: some View {
         HStack(spacing: 0) {
@@ -36,7 +43,7 @@ struct CharacterSettings: View {
                     .accessibilityIdentifier("speed-menu")
                     .disabled(!model.settings.isAnimated)
                     // The preview walks, so the new speed can be seen at once.
-                    .onChange(of: model.settings.speed) { phase = .walkingIn }
+                    .onChange(of: model.settings.speed) { chosen = .walkingIn }
                     edges("Enters from", "enter-menu", $model.settings.enterFrom)
                     Picker("Stops at", selection: $model.settings.stopAt) {
                         ForEach(StopPosition.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
@@ -104,7 +111,7 @@ struct CharacterSettings: View {
         VStack(spacing: 12) {
             PreviewStage(
                 scene: BuddyScene(
-                    phase: phase,
+                    phase: chosen ?? playing,
                     reminder: sample,
                     character: model.settings.character,
                     scale: model.settings.size.scale,
@@ -115,11 +122,13 @@ struct CharacterSettings: View {
                     stop: model.settings.stopAt
                 )
             )
-            Picker("Preview", selection: $phase) {
-                Text("Arrive").tag(Phase.walkingIn)
-                Text("Ask").tag(Phase.asking)
-                Text("Happy").tag(Phase.reacting(.happy))
-                Text("Sad").tag(Phase.reacting(.sad))
+            .task(id: chosen) { await play() }
+            Picker("Preview", selection: $chosen) {
+                Text("All").tag(Phase?.none)
+                Text("Arrive").tag(Phase?.some(.walkingIn))
+                Text("Ask").tag(Phase?.some(.asking))
+                Text("Happy").tag(Phase?.some(.reacting(.happy)))
+                Text("Sad").tag(Phase?.some(.reacting(.sad)))
             }
             .pickerStyle(.segmented)
             .labelsHidden()
@@ -129,6 +138,16 @@ struct CharacterSettings: View {
         }
         .padding(.top, 20)
         .padding(.horizontal, 12)
+    }
+
+    private func play() async {
+        guard chosen == nil else { return }
+        while true {
+            for moment in Self.visit {
+                playing = moment.phase
+                do { try await Task.sleep(for: .seconds(moment.seconds)) } catch { return }
+            }
+        }
     }
 
     private var sample: Reminder {
