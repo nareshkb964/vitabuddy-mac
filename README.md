@@ -7,6 +7,6 @@ scripts/setup.sh
 scripts/build.sh --run
 ```
 
-Look for the drop icon in the menu bar and choose **Remind Me Now** to meet your buddy, or **Settings…** to make it your own.
+Look for the bell icon in the menu bar and choose **Remind Me Now** to meet your buddy, or **Settings…** to make it your own.
 
 Working on the code? Start with [AGENTS.md](AGENTS.md).

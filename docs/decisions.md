@@ -2,6 +2,15 @@
 
 Newest first. Add an entry when a choice would surprise the next person.
 
+## 2026-12-27: new characters
+
+- **Pictures instead of drawings in code.** The owner chose six 3D characters, which code cannot draw. This replaces the P0 choice; Mochi and the old Drip and Sprout are gone.
+- **In-between steps are made by the app.** Two walking pictures alone flicker. The app narrows the legs row by row, so there is no edge at the hip, and swaps the pictures while the feet pass.
+- **Walks at any height.** It used to hang from a balloon on the way to the centre, which showed one still picture. The balloon is now only for moving up and down.
+- **Pictures live in `assets`.** `characters` is what the app needs: 640 pixels, cleaned of faint specks, feet and heads lined up. `originals` keeps what the owner supplied.
+- **A sad character rocks instead of walking.** The walking pictures smile, so it leaves with its sad picture.
+- **Someone who had Mochi or Sprout gets Drip.** Their other settings stay.
+
 ## 2026-12-27: icons and full screen
 
 - **A bell instead of the drop.** The app started with water, and now reminds of anything. The characters stay as they are, Drip included.

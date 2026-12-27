@@ -150,3 +150,25 @@ and if i have right in everywhere then it should stay to right and show the mess
 ```text
 When we started this was a water reminder app but now its a complete reminder app so lets change the top menu icons and lets have a app icon also and allow user to have full screen
 ```
+
+## 19. 2026-12-27: new characters
+
+With a picture of six characters.
+
+```text
+merged, I want to change in character here is the image i need these 6 character. i can provide you more images for animation if you need
+```
+
+## 20. 2026-12-27: more pictures of the characters
+
+With four pictures of each character in the project folder: two walking, one happy and one sad.
+
+```text
+The characters are not animated i have added 3-4 images for every character in the root dir
+```
+
+## 21. 2026-12-27: preview and assets folder
+
+```text
+I am not able see in the preview only fix static image is comeing, and if we need these resource then please move them in assets dir and update the doc accordingly
+```

@@ -2,7 +2,7 @@
 
 ## Idea
 
-Notifications are easy to ignore. A little character who walks up and asks you is harder to ignore, and nicer. There are three: **Drip** the water drop, **Mochi** the cat and **Sprout** the potted plant.
+Notifications are easy to ignore. A little character who walks up and asks you is harder to ignore, and nicer. There are six: **Drip** the water drop, **Bolt** the robot, **Bunny** the kid in a bunny hoodie, **Uncle** with his glass of water, **Momo** the red panda and **Maya** with her headphones.
 
 ## Reminders
 
@@ -27,9 +27,9 @@ New users start with one reminder, Water, every hour with a goal of 8 a day. Eac
 ## A visit
 
 1. A reminder comes due, or the user picks **Remind Me Now**.
-2. The character comes in from the chosen edge of the screen in use, and stops at the chosen spot: the left, right, top or bottom edge, or the centre of the screen. It walks along the bottom, and floats on a balloon anywhere higher. When it stops at the edge it comes from, it appears there without walking, and when it leaves toward the edge it is at, it just fades away.
+2. The character comes in from the chosen edge of the screen in use, and stops at the chosen spot: the left, right, top or bottom edge, or the centre of the screen. It walks when it moves sideways, at any height, and hangs from a balloon when it comes down from the top or goes up to a high spot. When it stops at the edge it comes from, it appears there without walking, and when it leaves toward the edge it is at, it just fades away.
 3. A speech bubble shows the question and buttons.
-4. The character reacts for 2 seconds and says its reply: a yes makes it jump, a no makes it droop and shed a tear, and "Ask me in 10 minutes" gets "OK, I’ll come back soon."
+4. The character reacts for 2 seconds and says its reply: a yes makes it jump, a no makes it sad, and "Ask me in 10 minutes" gets "OK, I’ll come back soon."
 5. It leaves toward the chosen edge, still in that mood.
 6. The reminder's next time is worked out from the moment the character is gone.
 
@@ -153,7 +153,7 @@ While it is open, VitaBuddy has a Dock icon and a menu bar of its own. Closing i
 Sliders set the times, with a field beside each one for the exact value. Other choices are in pop-up menus. Changes apply and are saved at once; there is no Save button.
 
 - **Reminders:** the list, an editor and a live preview. **+** offers Water, Stretch, Rest Eyes, Walk, Posture or an empty one. Drag to reorder, or right-click to duplicate or delete. Deleting asks first. While a reply is being edited, the preview shows that reaction.
-- **Character:** who comes, size, animation, speed (quick, natural or relaxed), where it enters, leaves and stops, with a live preview.
+- **Character:** who comes, size, animation, speed (quick, natural or relaxed), where it enters, leaves and stops, with a live preview. The preview plays a whole visit over and over, or only the moment picked below it.
 - **Sound:** tones, volume, voices and mute.
 - **Apple Reminders:** connecting, the time for those without one, overdue ones, and which lists to use.
 - **Calendar:** connecting, meetings, holidays and birthdays, and what each calendar is for.

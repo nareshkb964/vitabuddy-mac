@@ -10,6 +10,8 @@ Swift 6, SwiftUI and AppKit, built with Swift Package Manager. There is no Xcode
 | `Sources/VitaBuddy` | The app: menu, window and drawing |
 | `Tests/VitaBuddyCoreTests` | Unit tests |
 | `Tests/VitaBuddyE2ETests` | Tests that launch the built app |
+| `assets/characters` | The pictures the app uses, one folder per character. `scripts/build.sh` copies them into the app |
+| `assets/originals` | The pictures as the owner supplied them, not in the app |
 | `Resources/Info.plist` | Bundle settings. `LSUIElement` keeps the app out of the Dock until its window opens |
 | `scripts`, `.githooks` | Build, test, lint and git hooks |
 | `build` | Output, not in git |
@@ -35,6 +37,7 @@ Swift 6, SwiftUI and AppKit, built with Swift Package Manager. There is no Xcode
 | `Store` | Loads and saves everything except the history as JSON in user defaults |
 | `BuddyDirector` | State machine for one visit |
 | `Route` | Where the window is on the way in and out, and how long that takes |
+| `WalkStep` | Which of the two walking pictures shows, and how wide the legs are |
 | `ReminderStatus` | Text of the menu's status line |
 
 ## VitaBuddy
@@ -47,7 +50,8 @@ Swift 6, SwiftUI and AppKit, built with Swift Package Manager. There is no Xcode
 | `BuddyController` | Runs a visit at 60 frames per second |
 | `BuddyPanel` | Clear floating window that never takes focus |
 | `BuddyScene` | Everything needed to draw one moment, and `BuddyView`, which draws it |
-| `SpeechBubble`, `CharacterView`, `Pose` | Bubble, characters, and their joints and faces |
+| `SpeechBubble`, `CharacterView`, `Pose` | Bubble, characters, and which picture is shown and how it moves |
+| `WalkFrames` | The in-between pictures of a walk, made when a character first walks |
 | `CalendarSource` | Reads events: `MacCalendar` with EventKit, `SampleCalendar` in tests |
 | `CalendarController` | Keeps the agenda up to date and brings the character for it |
 | `TaskSource`, `TaskController` | The same two for Apple Reminders: `MacTasks`, or `SampleTasks` in tests |
@@ -61,9 +65,9 @@ Swift 6, SwiftUI and AppKit, built with Swift Package Manager. There is no Xcode
 
 ## Adding a character
 
-1. Add a case to `CharacterKind` with a name and summary.
-2. Add its colours to `Theme.palette(for:)`.
-3. Draw its body in `CharacterView.body(of:)`. Limbs, face, moods and movement come for free.
+1. Add a case to `CharacterKind` with a summary, and a pitch in `VoiceSettings.standard(for:)`.
+2. Add five pictures to `assets/characters/<case>`: `neutral.png`, `happy.png`, `sad.png`, `walk-1.png` and `walk-2.png`. Each is 640 by 640 with a clear background, the feet in the middle on a line 96.6% down, and the character equally big in all of them. The walks go to the right, each with the other leg in front.
+3. Add its points to `CharacterArt` in `CharacterView`, from 0 to 1: the hip, where the legs start in the walks, and the hand that holds the balloon for each mood.
 4. Check it with the snapshots in [testing.md](testing.md).
 
 ## How a visit runs
