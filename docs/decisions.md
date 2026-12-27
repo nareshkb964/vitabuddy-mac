@@ -2,11 +2,20 @@
 
 Newest first. Add an entry when a choice would surprise the next person.
 
-## 2026-12-27: P1 step 2
+## 2026-12-27: P1 steps 2 to 6
+
+- **Chips and visible boxes instead of plain rows.** The first version hid its text fields and left only a stepper for the interval, so going from 60 to 120 minutes took many clicks. The owner found that very hard to use.
+- **Numbers apply while typing.** Nobody should have to press Return or guess whether a change was saved.
+- **"Try on Screen" does not count.** Testing a reminder should not fill the goal.
+- **A goal rests the reminder until midnight.** It uses the same dates as the rest of the schedule, so there is no special case.
+- **One face and one set of limbs for all characters.** A new character needs only a body and colours.
+- **A steady walking pace, between 2 and 7 seconds.** A fixed time made long walks look like a sprint.
+- **Tabs are a segmented control,** not the system tab view, which did not draw correctly in night mode captures.
+
+## 2026-12-27: P1 step 2, first version
 
 - **No Save button.** Changes apply at once, as in other Mac settings windows.
 - **Blank fields get a stand-in instead of an error.** The user can never get stuck, and the grey text shows what will appear.
-- **No tabs yet.** One tab alone looks odd. They arrive with the Character settings in step 5.
 - **The e2e tests use the app's accessibility tree from inside.** It needs no permission, and it fails if a control loses its label or identifier.
 
 ## 2026-12-27: P1 step 1

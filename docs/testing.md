@@ -12,9 +12,9 @@ They cover `VitaBuddyCore`. Dates and elapsed time are passed in, so nothing wai
 
 ## E2e tests
 
-They launch the real debug app and follow a full visit: scheduled reminder, a mouse click on Yes or No, the reaction, leaving, and the next visit. They also cover being ignored, reminders taking turns, the single button, Remind Me Now, Pause, turning a reminder off, and adding, editing, duplicating and deleting in the settings window.
+They launch the real debug app and follow a full visit: scheduled reminder, a mouse click on the answer, the reaction, leaving, and the next visit. They also cover being ignored, "later", the daily goal, taking turns, pausing, and working the settings window with real clicks and typing.
 
-- You will see several Drips cross the screen for a few seconds. That is expected.
+- You will see several characters cross the screen for a few seconds. That is expected.
 - They run in parallel, each with its own settings store, so your settings are safe.
 - No Accessibility permission is needed: `TestDriver` sends mouse events from inside the app and writes a log that the tests read.
 - Run them through `scripts/test.sh`. A plain `swift test` skips them, because it does not build the app bundle.
@@ -26,15 +26,15 @@ Debug builds only; release builds ignore them.
 | Option | Does |
 | --- | --- |
 | `--interval` | Sets every reminder's interval, in seconds |
-| `--walk`, `--reaction`, `--answer-timeout`, `--gap` | Set a time in seconds |
+| `--walk`, `--reaction`, `--answer-timeout`, `--gap`, `--later` | Set a time in seconds |
 | `--reminders <file>` | Loads reminders from JSON into a separate store, never your own settings |
 | `--defaults-suite <name>` | Uses a separate settings store |
 | `--e2e-log <file>` | Writes one line per event |
-| `--e2e-answer yes` or `no` | Clicks that button. Needs `--e2e-log` |
+| `--e2e-answer yes`, `no` or `later` | Clicks that button. Needs `--e2e-log` |
 | `--e2e-menu <title>` | Picks a menu item after launch, such as `Water>Remind Me Now`. Needs `--e2e-log` |
-| `--e2e-steps <steps>` | Works the settings window. Steps are split by `;`: `menu:<title>`, `press:<id or label>`, `type:<id>=<text>`, `capture:<file>`. Needs `--e2e-log` |
+| `--e2e-steps <steps>` | Works the settings window. Steps are split by `;`: `menu:<title>`, `press:<id or label>`, `type:<id>=<text>`, `wait:<seconds>`, `capture:<file>`. Needs `--e2e-log` |
 | `--night` | Runs in night mode, whatever the system setting |
-| `--snapshots <folder>` | Saves every phase as `day.png` and `night.png`, then quits |
+| `--snapshots <folder>` | Saves every character in every phase as `day.png` and `night.png`, then quits |
 
 ## Trying several reminders
 
@@ -61,4 +61,4 @@ build/debug/VitaBuddy.app/Contents/MacOS/VitaBuddy --reminders Tests/Samples/sev
 
 ## Not covered by automated tests
 
-Check these by hand when you change them: several displays, full-screen apps, sleep and wake, dragging to reorder reminders, and keyboard shortcuts.
+Check these by hand when you change them: several displays, full-screen apps, sleep and wake, dragging to reorder reminders, keyboard shortcuts, start at login, and VoiceOver.

@@ -16,55 +16,65 @@ Swift 6, SwiftUI and AppKit, built with Swift Package Manager. There is no Xcode
 
 ## VitaBuddyCore
 
-| Type | Job |
+| File | Job |
 | --- | --- |
+| `Reminder` | One reminder: texts, buttons, goal, schedule |
+| `ReminderTemplate`, `ReminderList` | Ready-made reminders; add, duplicate and delete in the list |
+| `Schedule` | Intervals, set times, days and hours; works out the next date |
+| `ReminderScheduler` | Which reminder is due and when, including taking turns, pausing and "later" |
+| `DailyLog` | Today's yes answers, and resting after the goal |
+| `AppSettings` | Character, size and movement |
+| `Store` | Loads and saves all of the above as JSON in user defaults |
 | `BuddyDirector` | State machine for one visit |
-| `Reminder` | One reminder: texts, buttons, interval |
-| `ReminderList.swift` | Add, duplicate and delete in the list |
-| `ReminderStore` | Loads and saves the reminders as JSON in user defaults |
-| `ReminderScheduler` | Which reminder is due and when, including taking turns |
-| `WalkPath` | Where the window is during the walk |
+| `Route` | Where the window is on the way in and out, and how long that takes |
 | `ReminderStatus` | Text of the menu's status line |
 
 ## VitaBuddy
 
-| Type | Job |
+| File | Job |
 | --- | --- |
-| `AppDelegate` | Connects the reminders, scheduler, menu and character |
-| `RemindersModel` | The one copy of the reminders. The menu and settings both edit it |
-| `StatusItemController` | Menu-bar icon and menu |
-| `SettingsWindowController`, `RemindersSettings`, `ReminderEditor` | Settings window |
-| `MainMenu` | Hidden menu that makes shortcuts such as copy and paste work |
+| `AppDelegate` | Connects the saved data, scheduler, menu and character |
+| `AppModel` | The one copy of the reminders and settings. The menu and settings window both edit it |
+| `StatusItemController`, `MainMenu` | Menu-bar menu; hidden menu that makes shortcuts such as copy and paste work |
 | `BuddyController` | Runs a visit at 60 frames per second |
 | `BuddyPanel` | Clear floating window that never takes focus |
-| `BuddyView`, `SpeechBubble`, `CharacterView` | Drawing |
-| `Pose` | Joint angles and face for a phase and time |
+| `BuddyScene` | Everything needed to draw one moment, and `BuddyView`, which draws it |
+| `SpeechBubble`, `CharacterView`, `Pose` | Bubble, characters, and their joints and faces |
+| `SettingsWindowController`, `RemindersSettings`, `ReminderEditor`, `CharacterSettings`, `GeneralSettings` | Settings window |
+| `Controls` | Chips, boxes and the preview used in the settings |
 | `Theme` | Every colour |
-| `LaunchOptions`, `TestDriver` | Test hooks, active only in debug builds |
+| `LaunchOptions`, `TestDriver`, `Snapshots` | Test hooks, active only in debug builds |
+
+## Adding a character
+
+1. Add a case to `CharacterKind` with a name and summary.
+2. Add its colours to `Theme.palette(for:)`.
+3. Draw its body in `CharacterView.body(of:)`. Limbs, face, moods and movement come for free.
+4. Check it with the snapshots in [testing.md](testing.md).
 
 ## How a visit runs
 
 ```
-hidden → walkingIn → asking → reacting(happy or sad) → walkingOut → hidden
+hidden → walkingIn → asking → reacting(happy, sad or neutral) → walkingOut → hidden
                         └── no answer in 2 minutes ───→ walkingOut
 ```
 
 1. The timer in `AppDelegate` fires and calls `BuddyController.summon(for:)` with the due reminder.
-2. On each frame, the controller passes the elapsed time to `BuddyDirector` and moves the window to match `WalkPath`.
-3. When the phase changes, `BuddyModel` updates and SwiftUI redraws.
-4. `AppDelegate` tells the scheduler when the visit starts (`walkingIn`) and ends (`hidden`). The visited reminder then starts a new interval.
+2. On each frame, the controller passes the elapsed time to `BuddyDirector` and moves the window to match `Route`.
+3. When the phase changes, `BuddyModel.scene` updates and SwiftUI redraws.
+4. `AppDelegate` tells the scheduler when the visit starts (`walkingIn`) and ends (`hidden`). The visited reminder then gets its next time. A yes is added to `DailyLog`.
 
 The frame timer runs only during a visit, so the app does almost nothing in between.
 
 ## How an edit is saved
 
-Any change to `RemindersModel.reminders` calls `AppDelegate.remindersChanged()`, which saves the list and updates the scheduler. Reminders with an unchanged interval keep their countdown.
+Any change to `AppModel` is saved at once. A change to the reminders also updates the scheduler; reminders whose schedule did not change keep their countdown.
 
 ## Good to know
 
 - There is no separate queue. A reminder that has to wait keeps its past due date, and the scheduler picks the oldest.
-- New fields on `Reminder` need a default in `init(from:)`, or reminders saved by older versions will not load.
-- Saved data that cannot be read is moved to `reminders.unreadable`, never overwritten.
-- The window is cut at the screen's right edge, or Drip would appear on a second display to the right.
+- New saved fields need a line in `init(from:)` that falls back to a default, or data saved by older versions will not load.
+- Saved data that cannot be read is copied to a key ending in `.unreadable`, never lost.
+- The window is cut at the screen edges, or the character would appear on a neighbouring display.
 - `BuddyDirector.advance` moves at most one phase per call, so waking from sleep cannot skip the question.
 - Timers stand still during sleep, so `AppDelegate` sets the timer again on wake.

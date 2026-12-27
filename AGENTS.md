@@ -1,6 +1,6 @@
 # VitaBuddy: guide for AI editors
 
-VitaBuddy is a macOS menu-bar app. Every so often a small animated water drop walks onto the screen and asks you to drink water. **Yes** makes it happy, **No** makes it sad, and either way it walks off again.
+VitaBuddy is a macOS menu-bar app. Every so often a small animated character walks onto the screen and reminds you of something, such as drinking water. **Yes** makes it happy, **No** makes it sad, and either way it leaves again.
 
 This file is the starting point for any AI editor or person working on the project.
 
@@ -27,6 +27,7 @@ scripts/setup.sh           # once after cloning: turns on the git hooks
 scripts/build.sh --run     # build the release app and open it
 scripts/test.sh            # unit and e2e tests (or: unit, e2e)
 scripts/lint.sh --fix      # format, then check
+scripts/icon.sh            # draw the app icon again
 ```
 
 Needs macOS 14 or later and Xcode with Swift 6. There are no other dependencies.
