@@ -25,7 +25,8 @@ If a hook fails, fix the cause. Do not use `--no-verify`.
 
 1. Raise both `CFBundleShortVersionString` and `CFBundleVersion` in `Resources/Info.plist`.
 2. Run `scripts/dmg.sh`. It builds for Apple and Intel Macs, makes `build/VitaBuddy-<version>.dmg`, and checks the signature and both versions inside.
-3. Attach the file to a GitHub release named `v<version>`. It does not go into git, where every version would stay in the history for good.
+3. Copy the file to `releases/` and commit it.
+4. Attach the same file to a GitHub release named `v<version>`.
 
 The app is not notarized, so other Macs block it until the user allows it. The steps are in the [README](../README.md).
 

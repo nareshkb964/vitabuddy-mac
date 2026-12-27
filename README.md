@@ -4,7 +4,7 @@ A macOS menu-bar app with a small animated character that walks onto your screen
 
 ## Install
 
-1. Download `VitaBuddy-<version>.dmg` from [Releases](https://github.com/nareshkb964/vitabuddy-mac/releases), open it and drag VitaBuddy to Applications. It needs macOS 14 or later, on an Apple or Intel Mac.
+1. Download `VitaBuddy-<version>.dmg` from the [releases folder](releases) or from [GitHub Releases](https://github.com/nareshkb964/vitabuddy-mac/releases), open it and drag VitaBuddy to Applications. It needs macOS 14 or later, on an Apple or Intel Mac.
 2. Open VitaBuddy. macOS blocks it the first time, because the app is not notarized by Apple yet.
 3. Go to System Settings, Privacy & Security, scroll down and click **Open Anyway**.
 
