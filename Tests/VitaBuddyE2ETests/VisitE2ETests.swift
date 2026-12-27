@@ -289,6 +289,19 @@ final class VisitE2ETests: XCTestCase {
         waitFor("reminder Water", "phase asking")
     }
 
+    func testHolidayIsToldAndOtherRemindersRest() throws {
+        let calendar = try calendarFile(#"{"calendar": "days", "title": "New Year", "day": 0}"#)
+        try launch([
+            "--calendar", calendar, "--connected", "1", "--interval", "5", "--e2e-answer", "yes",
+            "--e2e-steps",
+            "menu:Settings…;tab:Calendar;slide:day-time-slider=0;press:rest-holidays;wait:6;menu:Settings…",
+        ])
+        waitFor("asks Today is New Year", "phase hidden", "steps done")
+        XCTAssertFalse(lines.contains("reminder Water"), "\(lines)")
+        XCTAssertTrue(lines.last { $0.hasPrefix("menu") }?.contains("Water tomorrow") == true, "\(lines)")
+        assertNothingMissing()
+    }
+
     func testRefusedAccessIsExplained() throws {
         let calendar = try calendarFile("", access: "notAsked", refuses: true)
         try launch([

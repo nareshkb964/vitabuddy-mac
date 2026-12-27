@@ -26,7 +26,9 @@ extension CalendarAlert {
         locale: Locale = .autoupdatingCurrent
     ) -> Reminder {
         let texts =
-            meetingTexts(now: now, hidesTitle: hidesTitle, calendar: calendar, locale: locale)
+            kind == .meeting
+            ? meetingTexts(now: now, hidesTitle: hidesTitle, calendar: calendar, locale: locale)
+            : dayTexts(now: now, calendar: calendar)
         let canJoin = kind == .meeting && event.joinURL != nil
         return Reminder(
             name: "Calendar",
@@ -78,6 +80,20 @@ extension CalendarAlert {
         let hasPlace = !hidesTitle && !event.place.isBlank && !event.place.contains("://")
         let place = hasPlace ? event.place.split(whereSeparator: \.isNewline).first.map(String.init) : nil
         return ("\(name) \(when)", [time, place].compactMap(\.self).joined(separator: " · "))
+    }
+
+    private func dayTexts(now: Date, calendar: Calendar) -> (question: String, detail: String) {
+        let name = event.shortTitle
+        let first = calendar.startOfDay(for: event.start)
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: first).day ?? 0
+        let question =
+            switch days {
+            case ...0: kind == .allDay ? "Today: \(name)" : "Today is \(name)"
+            case 1: "Tomorrow is \(name)"
+            default: "\(name) is in \(days) days"
+            }
+        let detail = kind == .birthday && days <= 0 ? "Time to say happy birthday!" : ""
+        return (question, detail)
     }
 }
 

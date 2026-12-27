@@ -81,7 +81,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 isHeld: hold != nil
             )
         }
-        // Also plans the other reminders for the first time.
+        // A holiday may have begun, or been moved.
         agenda.onUpdate = { [weak self] in self?.reschedule() }
         agenda.reload()
     }
@@ -259,18 +259,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Gives the scheduler the reminders that are on. Unchanged ones keep their countdown.
     private func reschedule() {
+        updateSchedule()
+        refresh()
+    }
+
+    private func updateSchedule() {
         let now = Date.now
+        let isDayOff = model.settings.calendar.restsOnHolidays && agenda.isHoliday
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now))
         let items = model.reminders.filter(\.isEnabled).map { reminder in
             ReminderScheduler.Item(
                 id: reminder.id,
                 schedule: reminder.schedule,
                 interval: options.intervalOverride,
-                restsUntil: reminder.restsUntil(count: count(reminder), now: now, calendar: calendar),
+                restsUntil: isDayOff && !reminder.ignoresQuietHours
+                    ? tomorrow
+                    : reminder.restsUntil(count: count(reminder), now: now, calendar: calendar),
                 quiet: reminder.ignoresQuietHours ? nil : model.settings.quietHours.active
             )
         }
         scheduler.update(items, now: now)
-        refresh()
     }
 
     /// Call after anything that changes the schedule.
@@ -292,6 +300,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func timerFired() {
+        // A holiday may have begun since the last time.
+        updateSchedule()
         let wasPaused = scheduler.isPaused
         let id = scheduler.due(now: .now)
         // The pause may just have run out.

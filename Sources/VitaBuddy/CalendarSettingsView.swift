@@ -41,6 +41,7 @@ struct CalendarSettingsView: View {
     private var form: some View {
         Form {
             meetings
+            days
             others
             calendars
         }
@@ -71,6 +72,32 @@ struct CalendarSettingsView: View {
         }
     }
 
+    private var days: some View {
+        Section("Holidays, Birthdays and All-Day Events") {
+            TimePicker(title: "At", id: "day-time", minutes: settings.dayTime)
+            Toggle("Holidays", isOn: settings.tellsHolidays)
+                .accessibilityIdentifier("holidays")
+            if model.settings.calendar.tellsHolidays {
+                Toggle("Also the day before a holiday", isOn: settings.tellsHolidayEve)
+                    .accessibilityIdentifier("holiday-eve")
+            }
+            Toggle("Birthdays", isOn: settings.tellsBirthdays)
+                .accessibilityIdentifier("birthdays")
+            if model.settings.calendar.tellsBirthdays {
+                Picker("Extra birthday notice", selection: settings.birthdayDaysBefore) {
+                    ForEach(CalendarSettings.birthdayNotice, id: \.self) { days in
+                        Text(days == 0 ? "None" : days == 1 ? "1 Day Before" : "\(days) Days Before").tag(
+                            days
+                        )
+                    }
+                }
+                .accessibilityIdentifier("birthday-menu")
+            }
+            Toggle("All-day events", isOn: settings.tellsAllDayEvents)
+                .accessibilityIdentifier("all-day")
+        }
+    }
+
     private var others: some View {
         Section("Other Reminders") {
             Toggle(isOn: settings.waitsDuringMeetings) {
@@ -78,6 +105,11 @@ struct CalendarSettingsView: View {
                 Text("Even when the camera and microphone are off.")
             }
             .accessibilityIdentifier("wait-meeting")
+            Toggle(isOn: settings.restsOnHolidays) {
+                Text("Take holidays off")
+                Text("Reminders that are allowed during quiet hours still come.")
+            }
+            .accessibilityIdentifier("rest-holidays")
             Toggle("Allow calendar reminders during quiet hours", isOn: settings.allowsInQuietHours)
                 .accessibilityIdentifier("calendar-quiet")
         }

@@ -3,6 +3,7 @@ import Foundation
 /// What the user wants from the calendar.
 public struct CalendarSettings: Codable, Equatable, Sendable {
     public static let leadRange = 1...60
+    public static let birthdayNotice = [0, 1, 3, 7, 14]
 
     public var isOn = false
     /// Only the calendars whose role the user changed, by their id.
@@ -15,6 +16,16 @@ public struct CalendarSettings: Codable, Equatable, Sendable {
     public var allowsInQuietHours = false
     /// Whether the other reminders wait during a meeting.
     public var waitsDuringMeetings = true
+    /// When to tell about holidays, birthdays and all-day events, in minutes after midnight.
+    public var dayTime = 9 * 60
+    public var tellsHolidays = true
+    public var tellsHolidayEve = true
+    /// Whether the other reminders take holidays off.
+    public var restsOnHolidays = false
+    public var tellsBirthdays = true
+    /// An extra notice this many days early. 0 means none.
+    public var birthdayDaysBefore = 0
+    public var tellsAllDayEvents = true
 
     public init() {}
 
@@ -29,6 +40,13 @@ public struct CalendarSettings: Codable, Equatable, Sendable {
         secondLead = values.lenient(.secondLead) ?? secondLead
         allowsInQuietHours = values.lenient(.allowsInQuietHours) ?? allowsInQuietHours
         waitsDuringMeetings = values.lenient(.waitsDuringMeetings) ?? waitsDuringMeetings
+        dayTime = values.lenient(.dayTime) ?? dayTime
+        tellsHolidays = values.lenient(.tellsHolidays) ?? tellsHolidays
+        tellsHolidayEve = values.lenient(.tellsHolidayEve) ?? tellsHolidayEve
+        restsOnHolidays = values.lenient(.restsOnHolidays) ?? restsOnHolidays
+        tellsBirthdays = values.lenient(.tellsBirthdays) ?? tellsBirthdays
+        birthdayDaysBefore = values.lenient(.birthdayDaysBefore) ?? birthdayDaysBefore
+        tellsAllDayEvents = values.lenient(.tellsAllDayEvents) ?? tellsAllDayEvents
     }
 
     public func role(of calendar: CalendarInfo) -> CalendarRole {
@@ -40,6 +58,9 @@ public struct CalendarSettings: Codable, Equatable, Sendable {
 public struct CalendarAlert: Equatable, Identifiable, Sendable {
     public enum Kind: String, Sendable {
         case meeting
+        case holiday
+        case birthday
+        case allDay
     }
 
     public var id: String
@@ -55,6 +76,7 @@ public struct Agenda: Sendable {
     private let calendar: Calendar
     private var settings = CalendarSettings()
     private var meetings: [CalendarEvent] = []
+    private var holidays: [CalendarEvent] = []
     private var alerts: [CalendarAlert] = []
     /// "Remind me at the start" and the like.
     private var postponed: [CalendarAlert] = []
@@ -86,10 +108,21 @@ public struct Agenda: Sendable {
                 }
         }
         meetings = chosen(.events, allDay: false)
+        holidays = chosen(.holidays, allDay: true)
 
         alerts = []
         if settings.remindsOfMeetings {
             alerts += meetings.flatMap(meetingAlerts)
+        }
+        if settings.tellsHolidays {
+            alerts += holidays.flatMap { dayAlerts(.holiday, $0, early: settings.tellsHolidayEve ? 1 : 0) }
+        }
+        if settings.tellsBirthdays {
+            alerts += chosen(.birthdays, allDay: true)
+                .flatMap { dayAlerts(.birthday, $0, early: settings.birthdayDaysBefore) }
+        }
+        if settings.tellsAllDayEvents {
+            alerts += chosen(.events, allDay: true).flatMap { dayAlerts(.allDay, $0, early: 0) }
         }
         alerts.sort { $0.date < $1.date }
         postponed.removeAll { alert in !alerts.contains { $0.event.id == alert.event.id } }
@@ -136,6 +169,10 @@ public struct Agenda: Sendable {
         meetings.contains { $0.isBusy && $0.start <= now && now < $0.end }
     }
 
+    public func isHoliday(now: Date) -> Bool {
+        holidays.contains { $0.start <= now && now < $0.end }
+    }
+
     /// The next meeting today.
     public func nextMeeting(now: Date) -> CalendarEvent? {
         meetings.first { $0.start > now && calendar.isDate($0.start, inSameDayAs: now) }
@@ -157,6 +194,30 @@ public struct Agenda: Sendable {
                 event: event,
                 date: event.start.addingTimeInterval(TimeInterval(-minutes * 60)),
                 expires: expires
+            )
+        }
+    }
+
+    /// One on the first day, and one some days early.
+    private func dayAlerts(_ kind: CalendarAlert.Kind, _ event: CalendarEvent, early: Int) -> [CalendarAlert]
+    {
+        Set([0, early]).sorted().compactMap { days in
+            let first = calendar.startOfDay(for: event.start)
+            guard let day = calendar.date(byAdding: .day, value: -days, to: first),
+                let next = calendar.date(byAdding: .day, value: 1, to: day),
+                let date = calendar.date(
+                    bySettingHour: settings.dayTime / 60,
+                    minute: settings.dayTime % 60,
+                    second: 0,
+                    of: day
+                )
+            else { return nil }
+            return CalendarAlert(
+                id: "\(event.id)|\(days == 0 ? "day" : "early")",
+                kind: kind,
+                event: event,
+                date: date,
+                expires: next
             )
         }
     }

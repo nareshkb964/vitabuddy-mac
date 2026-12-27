@@ -15,7 +15,7 @@ final class CalendarController {
         var isHeld: Bool
     }
 
-    /// Called when meetings may have changed.
+    /// Called when holidays or meetings may have changed.
     var onUpdate: (() -> Void)?
     var conditions: (() -> Conditions)?
 
@@ -57,6 +57,7 @@ final class CalendarController {
     // MARK: - For the rest of the app
 
     var isInMeeting: Bool { isOn && agenda.isInMeeting(now: .now) }
+    var isHoliday: Bool { isOn && agenda.isHoliday(now: .now) }
     var nextMeeting: CalendarEvent? { isOn ? agenda.nextMeeting(now: .now) : nil }
 
     /// Reads the calendar again. Call at launch, after sleep and when the clock changed.

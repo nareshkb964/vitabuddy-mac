@@ -60,6 +60,17 @@ final class AgendaTests: XCTestCase {
         )
     }
 
+    private func day(_ title: String, _ day: Int, in calendarID: String) -> CalendarEvent {
+        CalendarEvent(
+            id: title,
+            calendarID: calendarID,
+            title: title,
+            start: at(day, 0),
+            end: at(day + 1, 0).addingTimeInterval(-1),
+            isAllDay: true
+        )
+    }
+
     private func update(_ events: [CalendarEvent], now: Date) {
         agenda.update(events: events, roles: roles, settings: settings, now: now)
     }
@@ -151,6 +162,31 @@ final class AgendaTests: XCTestCase {
         XCTAssertFalse(agenda.isInMeeting(now: at(4, 15, 30)))
     }
 
+    // MARK: - Days
+
+    func testHolidayWithTheDayBefore() {
+        update([day("New Year", 5, in: "days")], now: at(3, 12))
+        XCTAssertEqual(agenda.wakeDate(now: at(3, 12)), at(4, 9))
+        XCTAssertEqual(texts(at(4, 9)), ["Tomorrow is New Year"])
+        XCTAssertEqual(texts(at(5, 9)), ["Today is New Year"])
+        XCTAssertEqual(texts(at(6, 0)), [])
+        XCTAssertFalse(agenda.isHoliday(now: at(4, 23, 59)))
+        XCTAssertTrue(agenda.isHoliday(now: at(5, 0)))
+        XCTAssertFalse(agenda.isHoliday(now: at(6, 0)))
+    }
+
+    func testBirthdayDaysBeforeAndAllDayEvents() {
+        settings.birthdayDaysBefore = 3
+        settings.dayTime = 8 * 60 + 30
+        update([day("Anna’s Birthday", 8, in: "people"), day("Offsite", 5, in: "work")], now: at(4, 12))
+        XCTAssertEqual(texts(at(5, 8, 30)), ["Anna’s Birthday is in 3 days", "Today: Offsite"])
+        XCTAssertEqual(texts(at(8, 8, 30)), ["Today is Anna’s Birthday"])
+        settings.tellsBirthdays = false
+        settings.tellsAllDayEvents = false
+        update([day("Anna’s Birthday", 8, in: "people"), day("Offsite", 5, in: "work")], now: at(4, 12))
+        XCTAssertNil(agenda.wakeDate(now: at(4, 12)))
+    }
+
     // MARK: - Texts
 
     func testMessageOfAMeeting() {
@@ -181,6 +217,7 @@ final class AgendaTests: XCTestCase {
         let settings = try JSONDecoder().decode(CalendarSettings.self, from: data)
         XCTAssertTrue(settings.isOn)
         XCTAssertEqual(settings.firstLead, 10)
+        XCTAssertTrue(settings.tellsHolidays)
         let info = CalendarInfo(id: "a", title: "A", account: "", suggestedRole: .events)
         XCTAssertEqual(settings.role(of: info), .off)
     }
