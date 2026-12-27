@@ -13,6 +13,7 @@ struct LaunchOptions {
     /// Replaces every reminder's interval, in seconds.
     var intervalOverride: TimeInterval?
     var defaults = UserDefaults.standard
+    var historyURL = URL.applicationSupportDirectory.appending(path: "VitaBuddy/history.jsonl")
 
     static func current() -> LaunchOptions {
         var options = LaunchOptions()
@@ -32,7 +33,9 @@ struct LaunchOptions {
                     fatalError("Cannot open settings store \(suite)")
                 }
                 options.defaults = defaults
+                options.historyURL = .temporaryDirectory.appending(path: "\(suite).history.jsonl")
             }
+            if let history = value(for: "--history") { options.historyURL = URL(filePath: history) }
             if let file {
                 do {
                     let data = try Data(contentsOf: URL(filePath: file))

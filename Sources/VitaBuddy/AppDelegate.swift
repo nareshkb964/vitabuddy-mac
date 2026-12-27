@@ -9,7 +9,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let logger = Logger(subsystem: "com.vitabuddy.app", category: "app")
     private let calendar = Calendar.autoupdatingCurrent
     private lazy var store = Store(defaults: options.defaults)
-    private lazy var model = AppModel(reminders: store.loadReminders(), settings: store.loadSettings())
+    private lazy var historyFile = HistoryFile(url: options.historyURL)
+    private lazy var model = AppModel(
+        reminders: store.loadReminders(),
+        settings: store.loadSettings(),
+        history: loadHistory()
+    )
     private lazy var log = store.loadLog()
     private lazy var scheduler = ReminderScheduler(gap: options.gap, calendar: calendar)
     private lazy var buddy = BuddyController(timing: options.timing, walkOverride: options.walk)
@@ -18,8 +23,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self?.summon(for: $0, isTrial: true)
     }
     private var timer: Timer?
-    /// The user chose "Later" during this visit.
-    private var isSnoozing = false
+    /// What the user answered during this visit.
+    private var outcome: Visit.Outcome?
     #if DEBUG
         private var testDriver: TestDriver?
     #endif
@@ -44,6 +49,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             testDriver = TestDriver(buddy: buddy, statusItem: statusItem)
         #endif
         NSApp.mainMenu = MainMenu.make(target: self, openSettings: #selector(openSettings))
+        // The first Water reminder gets its identity here. Without this it would
+        // be a new one at each launch, and lose its count and history.
+        save { try store.save(model.reminders) }
         observeClock()
         reschedule()
     }
@@ -85,11 +93,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func phaseChanged(to phase: Phase) {
         switch phase {
         case .walkingIn:
-            isSnoozing = false
+            outcome = nil
             if !buddy.isTrial { scheduler.visitStarted(buddy.model.scene.reminder.id) }
+        case .walkingOut:
+            if !buddy.isTrial, outcome == nil { record(.noAnswer) }
+            return
         case .hidden:
             if !buddy.isTrial {
-                scheduler.visitEnded(now: .now, snooze: isSnoozing ? options.later : nil)
+                scheduler.visitEnded(now: .now, snooze: outcome == .later ? options.later : nil)
             }
         default:
             return
@@ -106,11 +117,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             save { try store.save(log) }
             // The goal may have been reached.
             reschedule()
-        case .later:
-            isSnoozing = true
+            record(.yes)
         case .no:
-            break
+            record(.no)
+        case .later:
+            record(.later)
         }
+    }
+
+    // MARK: - History
+
+    private func loadHistory() -> History {
+        do {
+            return try historyFile.load()
+        } catch {
+            logger.error("Could not read the history: \(error)")
+            return History()
+        }
+    }
+
+    private func record(_ outcome: Visit.Outcome) {
+        self.outcome = outcome
+        let reminder = buddy.model.scene.reminder
+        let visit = Visit(
+            reminder: reminder.id,
+            name: reminder.displayName,
+            date: .now,
+            outcome: outcome,
+            goal: reminder.dailyGoal
+        )
+        model.history.visits.append(visit)
+        save { try historyFile.add(visit) }
     }
 
     // MARK: - Schedule

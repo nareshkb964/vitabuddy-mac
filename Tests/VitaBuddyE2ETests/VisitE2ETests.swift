@@ -5,6 +5,8 @@ import XCTest
 final class VisitE2ETests: XCTestCase {
     private var process: Process?
     private var logURL: URL!
+    private lazy var historyURL = FileManager.default.temporaryDirectory
+        .appending(path: "\(suite).history.jsonl")
     /// One store per test, because the tests run in parallel.
     private let suite = "VitaBuddyE2E.\(UUID().uuidString)"
 
@@ -15,6 +17,7 @@ final class VisitE2ETests: XCTestCase {
     override func tearDown() {
         quit()
         try? FileManager.default.removeItem(at: logURL)
+        try? FileManager.default.removeItem(at: historyURL)
         UserDefaults.standard.removePersistentDomain(forName: suite)
     }
 
@@ -47,7 +50,9 @@ final class VisitE2ETests: XCTestCase {
         waitFor("phase walkingIn", "phase reacting(VitaBuddyCore.Mood.happy)", "phase hidden")
         XCTAssertTrue(
             lines.contains {
-                $0.hasSuffix("|Remind Me Now|Pause Reminders|Water (0 of 8)|Settings…|Quit VitaBuddy")
+                $0.hasSuffix(
+                    "|Remind Me Now|Pause Reminders|Water (0 of 8)|Settings…|Quit VitaBuddy"
+                )
             },
             "\(lines)"
         )
@@ -116,6 +121,24 @@ final class VisitE2ETests: XCTestCase {
         waitFor("launched")
         Thread.sleep(forTimeInterval: 0.5)
         XCTAssertTrue(lines.contains { $0.contains("|Tea (2 of 2)|") }, "\(lines)")
+    }
+
+    // MARK: - History
+
+    func testEveryAnswerIsKept() throws {
+        try launch(["--e2e-menu", "Remind Me Now", "--e2e-answer", "yes"])
+        waitFor("clicked yes", "phase hidden")
+        quit()
+        try launch(["--e2e-menu", "Remind Me Now", "--answer-timeout", "0.5"])
+        waitFor("phase asking", "phase hidden")
+        XCTAssertEqual(outcomes, ["yes", "noAnswer"])
+
+        quit()
+        try launch(["--e2e-menu", "Settings…"])
+        waitFor("launched")
+        Thread.sleep(forTimeInterval: 0.5)
+        // Today's goal keeps its count.
+        XCTAssertTrue(lines.last { $0.hasPrefix("menu") }?.contains("Water (1 of 8)") == true, "\(lines)")
     }
 
     // MARK: - Settings window
@@ -199,7 +222,9 @@ final class VisitE2ETests: XCTestCase {
         ])
         waitFor("steps done")
         XCTAssertTrue(
-            lines.contains("menu No reminders are on|Remind Me Now|Pause Reminders|Settings…|Quit VitaBuddy"),
+            lines.contains(
+                "menu No reminders are on|Remind Me Now|Pause Reminders|Settings…|Quit VitaBuddy"
+            ),
             "\(lines)"
         )
         Thread.sleep(forTimeInterval: 2)
@@ -221,10 +246,20 @@ final class VisitE2ETests: XCTestCase {
         XCTAssertFalse(lines.contains { $0.hasPrefix("missing") }, "\(lines)", line: line)
     }
 
+    /// The answers in the history file, oldest first.
+    private var outcomes: [String] {
+        ((try? String(contentsOf: historyURL, encoding: .utf8)) ?? "").split(separator: "\n").map { line in
+            let visit = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any]
+            return visit?["outcome"] as? String ?? "unreadable"
+        }
+    }
+
     private func quit() {
         process?.terminate()
         process?.waitUntilExit()
         process = nil
+        // The next launch must not be judged by this one's log.
+        try? FileManager.default.removeItem(at: logURL)
     }
 
     private let sample = URL(filePath: #filePath)
@@ -244,6 +279,7 @@ final class VisitE2ETests: XCTestCase {
         process.arguments =
             [
                 "--e2e-log", logURL.path, "--defaults-suite", suite,
+                "--history", historyURL.path,
                 "--walk", "0.6", "--reaction", "0.4", "--gap", "0.2",
             ] + arguments
         try process.run()
