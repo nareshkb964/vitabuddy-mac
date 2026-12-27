@@ -2,6 +2,14 @@
 
 Newest first. Add an entry when a choice would surprise the next person.
 
+## 2026-12-27: which screen
+
+- **The screen in use stays the default.** That is where the user is looking, and it is what the app did before.
+- **One answer sends every copy away.** On all screens it is still one reminder, so it counts once.
+- **All copies arrive together.** Walking at the same pace from the start would leave the question open on one screen while the character still walks on another.
+- **An unplugged display is replaced, not skipped.** A reminder nobody sees is worse than one on another screen. The choice is kept for when the display is back.
+- **One setting for the whole app.** It is not a choice for each reminder, to keep the editor short.
+
 ## 2026-12-27: new characters
 
 - **Pictures instead of drawings in code.** The owner chose six 3D characters, which code cannot draw. This replaces the P0 choice; Mochi and the old Drip and Sprout are gone.

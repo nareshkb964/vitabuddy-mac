@@ -37,6 +37,7 @@ Swift 6, SwiftUI and AppKit, built with Swift Package Manager. There is no Xcode
 | `Store` | Loads and saves everything except the history as JSON in user defaults |
 | `BuddyDirector` | State machine for one visit |
 | `Route` | Where the window is on the way in and out, and how long that takes |
+| `ScreenChoice` | Which displays show a visit, also when the chosen one is unplugged |
 | `WalkStep` | Which of the two walking pictures shows, and how wide the legs are |
 | `ReminderStatus` | Text of the menu's status line |
 
@@ -48,7 +49,8 @@ Swift 6, SwiftUI and AppKit, built with Swift Package Manager. There is no Xcode
 | `AppModel` | The one copy of the reminders and settings. The menu and settings window both edit it |
 | `StatusItemController`, `MainMenu` | Menu-bar menu; hidden menu that makes shortcuts such as copy and paste work |
 | `BuddyController` | Runs a visit at 60 frames per second |
-| `BuddyPanel` | Clear floating window that never takes focus |
+| `BuddyPanel` | Clear floating window that never takes focus, one for each screen of a visit |
+| `Screens` | The connected displays, or simulated ones in tests |
 | `BuddyScene` | Everything needed to draw one moment, and `BuddyView`, which draws it |
 | `SpeechBubble`, `CharacterView`, `Pose` | Bubble, characters, and which picture is shown and how it moves |
 | `WalkFrames` | The in-between pictures of a walk, made when a character first walks |
@@ -78,7 +80,7 @@ hidden → walkingIn → asking → reacting(happy, sad or neutral) → walkingO
 ```
 
 1. The timer in `AppDelegate` fires and calls `BuddyController.summon(for:)` with the due reminder.
-2. On each frame, the controller passes the elapsed time to `BuddyDirector` and moves the window to match `Route`.
+2. On each frame, the controller passes the elapsed time to `BuddyDirector` and moves each window to match its `Route`.
 3. When the phase changes, `BuddyModel.scene` updates and SwiftUI redraws.
 4. `AppDelegate` tells the scheduler when the visit starts (`walkingIn`) and ends (`hidden`). The visited reminder then gets its next time. A yes is added to `DailyLog`, and every result to `History`.
 
@@ -104,6 +106,8 @@ Any change to `AppModel` is saved at once. A change to the reminders also update
 - There is no separate queue. A reminder that has to wait keeps its past due date, and the scheduler picks the oldest.
 - New saved fields need a line in `init(from:)` that falls back to a default, or data saved by older versions will not load.
 - Saved data that cannot be read is copied to a key ending in `.unreadable`, never lost.
+- On several screens there is one `BuddyDirector` and one scene, but a panel and a `Route` for each. The longest walk sets the time; `Route.progress` lets the shorter ones set out later.
+- A display is known by its UUID, because its number can change when it is plugged in again.
 - The window is cut at the screen edges, or the character would appear on a neighbouring display.
 - `BuddyDirector.advance` moves at most one phase per call, so waking from sleep cannot skip the question.
 - Timers stand still during sleep, so `AppDelegate` sets the timer again on wake.

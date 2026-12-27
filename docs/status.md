@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-27
 
-**Now:** six new characters, with pictures for walking, happy and sad, are in a pull request from `feat/new-characters`, ready for the owner to merge.
+**Now:** a setting for the screen the character appears on is in a pull request from `feat/choose-screen`, ready for the owner to merge.
 **Next:** merge it, then agree the P5 scope in [roadmap.md](roadmap.md).
 
 | Phase | State |
@@ -25,4 +25,5 @@ Last updated: 2026-12-27
 - Without a signing certificate, macOS probably forgets the calendar and reminders permissions after every build. See [workflow.md](workflow.md).
 - Apple Reminders was built and tested with a sample. `MacTasks`, which reads the real ones and ticks them off, has not run yet, because that needs the owner's permission.
 - Tones and speech were checked on a real Mac at a very low volume. Nobody has judged yet how the voices sound.
+- Unplugging a display during a visit was tested with simulated displays, not by pulling a real cable.
 - The app cannot tell whether macOS Focus is on, so sounds play then too.

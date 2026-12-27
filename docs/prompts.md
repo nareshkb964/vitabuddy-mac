@@ -172,3 +172,9 @@ The characters are not animated i have added 3-4 images for every character in t
 ```text
 I am not able see in the preview only fix static image is comeing, and if we need these resource then please move them in assets dir and update the doc accordingly
 ```
+
+## 22. 2026-12-27: which screen
+
+```text
+merged, user can have multiple screen, on which screen this reminder will show i need that setting also option may like all screen selected screen main screen etc
+```

@@ -27,7 +27,7 @@ New users start with one reminder, Water, every hour with a goal of 8 a day. Eac
 ## A visit
 
 1. A reminder comes due, or the user picks **Remind Me Now**.
-2. The character comes in from the chosen edge of the screen in use, and stops at the chosen spot: the left, right, top or bottom edge, or the centre of the screen. It walks when it moves sideways, at any height, and hangs from a balloon when it comes down from the top or goes up to a high spot. When it stops at the edge it comes from, it appears there without walking, and when it leaves toward the edge it is at, it just fades away.
+2. The character comes in from the chosen edge of the chosen screen, and stops at the chosen spot: the left, right, top or bottom edge, or the centre of the screen. It walks when it moves sideways, at any height, and hangs from a balloon when it comes down from the top or goes up to a high spot. When it stops at the edge it comes from, it appears there without walking, and when it leaves toward the edge it is at, it just fades away.
 3. A speech bubble shows the question and buttons.
 4. The character reacts for 2 seconds and says its reply: a yes makes it jump, a no makes it sad, and "Ask me in 10 minutes" gets "OK, I’ll come back soon."
 5. It leaves toward the chosen edge, still in that mood.
@@ -36,6 +36,21 @@ New users start with one reminder, Water, every hour with a goal of 8 a day. Eac
 If nobody answers within 2 minutes, the character leaves without reacting.
 
 With animation off, or Reduce Motion on in System Settings, the character fades in at its spot, stands still and fades out.
+
+## Several screens
+
+**Appears on**, in the Character settings, picks where visits are shown:
+
+| Choice | Shows on |
+| --- | --- |
+| Screen in Use (default) | The screen the user is working on when the visit starts |
+| Main Screen | The main display in System Settings |
+| All Screens | Every screen at once |
+| A display by name | Always that one |
+
+- On all screens the character arrives everywhere at the same moment. One answer is enough: every copy reacts and leaves. It counts once, and the sound plays once.
+- A chosen display that is not connected stays chosen. Until it is back, the screen in use stands in for it, and the settings say so.
+- If a screen is unplugged during a visit, the character goes on asking on another one.
 
 ## Taking turns
 
@@ -153,7 +168,7 @@ While it is open, VitaBuddy has a Dock icon and a menu bar of its own. Closing i
 Sliders set the times, with a field beside each one for the exact value. Other choices are in pop-up menus. Changes apply and are saved at once; there is no Save button.
 
 - **Reminders:** the list, an editor and a live preview. **+** offers Water, Stretch, Rest Eyes, Walk, Posture or an empty one. Drag to reorder, or right-click to duplicate or delete. Deleting asks first. While a reply is being edited, the preview shows that reaction.
-- **Character:** who comes, size, animation, speed (quick, natural or relaxed), where it enters, leaves and stops, with a live preview. The preview plays a whole visit over and over, or only the moment picked below it.
+- **Character:** who comes, size, animation, which screen it appears on, speed (quick, natural or relaxed), where it enters, leaves and stops, with a live preview. The preview plays a whole visit over and over, or only the moment picked below it.
 - **Sound:** tones, volume, voices and mute.
 - **Apple Reminders:** connecting, the time for those without one, overdue ones, and which lists to use.
 - **Calendar:** connecting, meetings, holidays and birthdays, and what each calendar is for.
