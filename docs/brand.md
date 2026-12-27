@@ -17,6 +17,7 @@ Colours are defined only in [Theme.swift](../Sources/VitaBuddy/Theme.swift). The
 | Settings list | `controlBackgroundColor`, border `separatorColor` | by macOS | by macOS |
 | No button | `labelColor` at 10% | light grey | dark grey |
 | Cheeks | `systemPink` at 45% | `#FF2D55` | `#FF375F` |
+| App icon | bell `systemYellow` to `systemOrange`, on `systemCyan` to `systemBlue` | fixed | fixed |
 | Bubble | `controlBackgroundColor` | `#FFFFFF` | `#1E1E1E` |
 | Later link | `linkColor` | by macOS | by macOS |
 | History chart | yes `systemBlue`, other answers `systemGray` at 50%, goal line `secondaryLabelColor` | by macOS | by macOS |
@@ -35,7 +36,8 @@ The app follows the system setting. Check every visual change in both modes; [te
 
 - System font through text styles: `headline` for the title, `subheadline` for detail
 - Bubble corners of 16 pt, and capsule buttons
-- Menu-bar icon: SF Symbols `drop.fill`, or `drop` while paused
+- Menu-bar icon: the bell of the app icon in one colour, filled with a smile. While paused it is an outline with closed eyes. Drawn in [Bell.swift](../Sources/VitaBuddy/Bell.swift)
+- Menu commands have an SF Symbol; reminders and status lines do not
 
 ## Settings window
 
@@ -43,7 +45,7 @@ Only the characters and their bubble have a style of their own. Everything else 
 
 | For | Use |
 | --- | --- |
-| Panes | Icons in the toolbar. The window takes the open pane's name, and is 1000 × 640 pt for all of them. Forms without a preview are at most 620 pt wide, in the middle |
+| Panes | Icons in the toolbar. The window takes the open pane's name, and keeps its size when switching. It opens at 1000 × 640 pt, which is also the smallest, and can be resized or full screen. Rows stay in the middle, at most 620 pt wide. A preview stays beside its form |
 | Rows | A grouped form, with the label on the left and the control on the right |
 | Text | The label, then a box that fills the rest of the row: 26 pt high, 6 pt corners, `textBackgroundColor`, a thin `separatorColor` border, and a 2 pt accent ring while typing. No lines between fields. Grey text shows what an empty field means |
 | One of several choices | A pop-up menu |
@@ -67,7 +69,7 @@ Drip is a water drop, Mochi a cat and Sprout a potted plant. They share short le
 | Happy | Closed smiling eyes, open mouth, jumps with arms up |
 | Sad | Slanted brows, frown, a tear, droops and walks slowly. Mochi's ears and Sprout's leaves droop too |
 
-The app icon is a happy Drip. `scripts/icon.sh` draws it again.
+The app icon is a happy bell, because the app is about reminders of every kind. It wears the same face as the characters. `scripts/icon.sh` draws it again.
 
 ## Wording
 

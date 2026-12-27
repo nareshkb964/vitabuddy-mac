@@ -142,11 +142,15 @@ Every visit is kept with its reminder, time and result: yes, no, later or no ans
 | Settings… | Opens the settings window |
 | Quit VitaBuddy | Quits |
 
-The icon is a filled drop, or an outline while paused.
+The icon is a smiling bell, or an outline with closed eyes while paused.
 
 ## Settings window
 
-A standard Mac settings window. Sliders set the times, with a field beside each one for the exact value. Other choices are in pop-up menus. Changes apply and are saved at once; there is no Save button.
+A standard Mac settings window. It can be resized, minimized and made full screen, with the green button or ⌃⌘F, and keeps its size when switching tabs.
+
+While it is open, VitaBuddy has a Dock icon and a menu bar of its own. Closing it leaves only the menu-bar icon. Opening the app again while it runs opens this window.
+
+Sliders set the times, with a field beside each one for the exact value. Other choices are in pop-up menus. Changes apply and are saved at once; there is no Save button.
 
 - **Reminders:** the list, an editor and a live preview. **+** offers Water, Stretch, Rest Eyes, Walk, Posture or an empty one. Drag to reorder, or right-click to duplicate or delete. Deleting asks first. While a reply is being edited, the preview shows that reaction.
 - **Character:** who comes, size, animation, speed (quick, natural or relaxed), where it enters, leaves and stops, with a live preview.

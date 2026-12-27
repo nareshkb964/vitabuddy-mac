@@ -10,7 +10,7 @@ Swift 6, SwiftUI and AppKit, built with Swift Package Manager. There is no Xcode
 | `Sources/VitaBuddy` | The app: menu, window and drawing |
 | `Tests/VitaBuddyCoreTests` | Unit tests |
 | `Tests/VitaBuddyE2ETests` | Tests that launch the built app |
-| `Resources/Info.plist` | Bundle settings. `LSUIElement` keeps the app out of the Dock |
+| `Resources/Info.plist` | Bundle settings. `LSUIElement` keeps the app out of the Dock until its window opens |
 | `scripts`, `.githooks` | Build, test, lint and git hooks |
 | `build` | Output, not in git |
 
@@ -55,6 +55,7 @@ Swift 6, SwiftUI and AppKit, built with Swift Package Manager. There is no Xcode
 | `Surroundings` | Asks macOS about the camera, microphone, screen lock and idle time |
 | `SettingsWindowController`, `RemindersSettings`, `ReminderEditor`, `CharacterSettings`, `SoundSettingsView`, `CalendarSettingsView`, `TaskSettingsView`, `QuietSettings`, `HistorySettings`, `HistoryChart`, `GeneralSettings` | Settings window |
 | `Controls` | Form rows for text, numbers, times and days, and the preview |
+| `Bell` | The bell of the app icon and the menu-bar icon |
 | `Theme` | Every colour |
 | `LaunchOptions`, `TestDriver`, `Snapshots` | Test hooks, active only in debug builds |
 

@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-27
 
-**Now:** a fix for where the character stops is in a pull request from `fix/movement`, ready for the owner to merge.
+**Now:** new icons, a Dock icon and full screen are in a pull request from `feat/icons-full-screen`, ready for the owner to merge.
 **Next:** merge it, then agree the P5 scope in [roadmap.md](roadmap.md).
 
 | Phase | State |

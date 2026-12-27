@@ -144,3 +144,9 @@ expected:- come from top stay at centre and go right from centre
 actual:- coming from top going to bottom then going to right 
 and if i have right in everywhere then it should stay to right and show the message and hide no need to walk and same for left, top, bottom etc
 ```
+
+## 18. 2026-12-27: icons and full screen
+
+```text
+When we started this was a water reminder app but now its a complete reminder app so lets change the top menu icons and lets have a app icon also and allow user to have full screen
+```
