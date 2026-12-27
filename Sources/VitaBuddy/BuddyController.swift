@@ -1,48 +1,65 @@
 import AppKit
-import Observation
 import QuartzCore
 import VitaBuddyCore
-
-/// What the views draw.
-@MainActor
-@Observable
-final class BuddyModel {
-    var phase: Phase
-    /// What this visit is about. A copy, so edits do not change the bubble mid-visit.
-    var reminder: Reminder
-    /// Button frames in the panel, top-left origin. Used by the test driver.
-    @ObservationIgnored var buttonFrames: [Answer: CGRect] = [:]
-
-    init(phase: Phase = .hidden, reminder: Reminder = .water()) {
-        self.phase = phase
-        self.reminder = reminder
-    }
-}
 
 /// Runs a visit: ticks the director and moves the window to match.
 @MainActor
 final class BuddyController {
     var onPhaseChange: ((Phase) -> Void)?
+    var onAnswer: ((Answer) -> Void)?
     let model = BuddyModel()
+    /// A trial from the settings window. It does not count as a reminder.
+    private(set) var isTrial = false
     private(set) lazy var panel = BuddyPanel(
-        rootView: BuddyView(model: model) { [weak self] in self?.answer($0) }
+        rootView: LiveBuddyView(model: model) { [weak self] in self?.answer($0) }
     )
 
+    private let timing: BuddyDirector.Timing
+    /// Replaces the time worked out from the distance. Tests use it.
+    private let walkOverride: TimeInterval?
     private var director: BuddyDirector
-    private var path: WalkPath?
+    private var route: Route?
     private var frameTimer: Timer?
     private var lastTick: CFTimeInterval = 0
 
-    init(timing: BuddyDirector.Timing) {
+    init(timing: BuddyDirector.Timing, walkOverride: TimeInterval?) {
+        self.timing = timing
+        self.walkOverride = walkOverride
         director = BuddyDirector(timing: timing)
     }
 
     var isVisiting: Bool { director.phase != .hidden }
 
-    func summon(for reminder: Reminder) {
-        guard let screen = NSScreen.main ?? NSScreen.screens.first, director.summon() else { return }
-        path = WalkPath(screen: screen.frame, groundY: screen.visibleFrame.minY, size: BuddyView.size)
-        model.reminder = reminder
+    /// Does nothing when a visit is already under way.
+    func summon(for reminder: Reminder, settings: AppSettings, isTrial: Bool = false) {
+        guard !isVisiting, let screen = NSScreen.main ?? NSScreen.screens.first else { return }
+        var generator = SystemRandomNumberGenerator()
+        let scene = BuddyScene(
+            reminder: reminder,
+            character: reminder.character ?? settings.character,
+            scale: settings.size.scale,
+            isAnimated: settings.isAnimated && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
+            speed: settings.speed,
+            entry: settings.enterFrom.resolved(using: &generator),
+            exit: settings.leaveToward.resolved(using: &generator)
+        )
+        let route = Route(
+            screen: screen.frame,
+            groundY: screen.visibleFrame.minY,
+            size: BuddyView.size(scale: scene.scale),
+            stopAt: settings.stopAt
+        )
+        var timing = timing
+        // Without animation, the walk is a short fade.
+        timing.walkIn =
+            walkOverride ?? (scene.isAnimated ? route.duration(edge: scene.entry, speed: scene.speed) : 0.4)
+        timing.walkOut =
+            walkOverride ?? (scene.isAnimated ? route.duration(edge: scene.exit, speed: scene.speed) : 0.4)
+
+        self.isTrial = isTrial
+        self.route = route
+        model.scene = scene
+        director.summon(timing: timing)
         publishPhase()
         placePanel()
         panel.orderFrontRegardless()
@@ -50,7 +67,9 @@ final class BuddyController {
     }
 
     private func answer(_ answer: Answer) {
-        if director.answer(answer) { publishPhase() }
+        guard director.answer(answer) else { return }
+        onAnswer?(answer)
+        publishPhase()
     }
 
     private func startTicking() {
@@ -68,24 +87,46 @@ final class BuddyController {
         director.advance(by: now - lastTick)
         lastTick = now
         placePanel()
-        if director.phase != model.phase { publishPhase() }
+        if director.phase != model.scene.phase { publishPhase() }
     }
 
     private func placePanel() {
-        guard let frame = path?.frame(at: director.walkProgress), frame.width >= 1 else { return }
-        if panel.frame != frame { panel.setFrame(frame, display: true) }
+        guard let route else { return }
+        let scene = model.scene
+        let isLeaving = if case .walkingOut = director.phase { true } else { false }
+        let placement = route.placement(
+            edge: isLeaving ? scene.exit : scene.entry,
+            progress: scene.isAnimated ? director.walkProgress : 1
+        )
+        panel.alphaValue = scene.isAnimated ? 1 : director.walkProgress
+        if !placement.isEmpty {
+            panel.place(placement, contentSize: BuddyView.size(scale: scene.scale))
+        }
     }
 
     private func publishPhase() {
         let phase = director.phase
-        model.phase = phase
+        model.scene.phase = phase
         // Only the question needs the mouse; otherwise clicks reach what is behind.
         panel.ignoresMouseEvents = phase != .asking
+        if phase == .asking { announce(model.scene.reminder) }
         if phase == .hidden {
             frameTimer?.invalidate()
             frameTimer = nil
             panel.orderOut(nil)
         }
         onPhaseChange?(phase)
+    }
+
+    /// VoiceOver would not notice a window that never takes focus.
+    private func announce(_ reminder: Reminder) {
+        NSAccessibility.post(
+            element: NSApp as Any,
+            notification: .announcementRequested,
+            userInfo: [
+                .announcement: "\(reminder.displayQuestion) \(reminder.detail)",
+                .priority: NSAccessibilityPriorityLevel.high.rawValue,
+            ]
+        )
     }
 }

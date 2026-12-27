@@ -1,11 +1,15 @@
 import AppKit
 import SwiftUI
+import VitaBuddyCore
 
 /// A clear, floating window that never takes focus from the app in use.
 final class BuddyPanel: NSPanel {
-    init(rootView: BuddyView) {
+    private let hosting: ClickThroughHostingView
+
+    init(rootView: LiveBuddyView) {
+        hosting = ClickThroughHostingView(rootView: rootView)
         super.init(
-            contentRect: CGRect(origin: .zero, size: BuddyView.size),
+            contentRect: .zero,
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -19,16 +23,19 @@ final class BuddyPanel: NSPanel {
         isReleasedWhenClosed = false
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
 
-        // The hosting view keeps its full size while the window is cut at the
-        // screen edge, so the character slides out of view instead of squashing.
-        let hosting = ClickThroughHostingView(rootView: rootView)
         hosting.sizingOptions = []
-        hosting.frame = CGRect(origin: .zero, size: BuddyView.size)
         hosting.autoresizingMask = []
-        let container = NSView(frame: hosting.frame)
+        let container = NSView()
         container.autoresizesSubviews = false
         container.addSubview(hosting)
         contentView = container
+    }
+
+    /// The content keeps its full size while the window is cut at the screen
+    /// edge, so the character slides out of view instead of squashing.
+    func place(_ placement: Route.Placement, contentSize: CGSize) {
+        hosting.frame = CGRect(origin: placement.contentOrigin, size: contentSize)
+        if frame != placement.window { setFrame(placement.window, display: true) }
     }
 
     override var canBecomeKey: Bool { true }
@@ -40,6 +47,6 @@ final class BuddyPanel: NSPanel {
 }
 
 /// Lets the first click press a button even though the window is not active.
-private final class ClickThroughHostingView: NSHostingView<BuddyView> {
+private final class ClickThroughHostingView: NSHostingView<LiveBuddyView> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }

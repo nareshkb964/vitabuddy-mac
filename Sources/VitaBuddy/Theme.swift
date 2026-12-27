@@ -1,13 +1,47 @@
 import SwiftUI
+import VitaBuddyCore
 
 /// The only place colours are defined. All are Apple system colours, which
 /// switch between day and night by themselves. See docs/brand.md.
 enum Theme {
-    static let bodyTop = Color(nsColor: .systemCyan)
-    static let bodyBottom = Color(nsColor: .systemBlue)
-    static let limb = Color(nsColor: .systemBlue)
+    /// The colours of one character.
+    struct Palette {
+        let top: Color
+        let bottom: Color
+        let limb: Color
+        /// Ears and leaves.
+        let detail: Color
+    }
+
+    static func palette(for character: CharacterKind) -> Palette {
+        switch character {
+        case .drip:
+            Palette(
+                top: Color(nsColor: .systemCyan),
+                bottom: Color(nsColor: .systemBlue),
+                limb: Color(nsColor: .systemBlue),
+                detail: Color(nsColor: .systemBlue)
+            )
+        case .mochi:
+            Palette(
+                top: Color(nsColor: .systemYellow),
+                bottom: Color(nsColor: .systemOrange),
+                limb: Color(nsColor: .systemOrange),
+                detail: Color(nsColor: .systemPink)
+            )
+        case .sprout:
+            Palette(
+                top: Color(nsColor: .systemOrange),
+                bottom: Color(nsColor: .systemBrown),
+                limb: Color(nsColor: .systemBrown),
+                detail: Color(nsColor: .systemGreen)
+            )
+        }
+    }
+
     static let cheek = Color(nsColor: .systemPink)
-    /// The face sits on the blue body in both modes, so it does not switch.
+    static let balloon = Color(nsColor: .systemRed)
+    /// The face sits on a bright body in both modes, so it does not switch.
     static let face = Color.black.opacity(0.8)
     static let shine = Color.white
     static let tear = Color.white.opacity(0.9)
@@ -16,6 +50,16 @@ enum Theme {
     static let bubbleBorder = Color(nsColor: .separatorColor)
     static let title = Color(nsColor: .labelColor)
     static let detail = Color(nsColor: .secondaryLabelColor)
+    static let link = Color(nsColor: .linkColor)
+
+    static let stage = Color(nsColor: .quaternarySystemFill)
+
+    /// Follows the accent colour the user chose in System Settings.
+    static let selection = Color(nsColor: .controlAccentColor)
+    static let field = Color(nsColor: .textBackgroundColor)
+    static let fieldBorder = Color(nsColor: .separatorColor)
+    static let list = Color(nsColor: .controlBackgroundColor)
+    static let listBorder = Color(nsColor: .separatorColor)
 
     static let primaryButton = Color(nsColor: .systemBlue)
     static let primaryButtonText = Color.white

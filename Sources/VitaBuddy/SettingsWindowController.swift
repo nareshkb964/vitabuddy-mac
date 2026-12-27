@@ -1,0 +1,79 @@
+import AppKit
+import SwiftUI
+import VitaBuddyCore
+
+/// A standard Mac settings window: the panes are icons in the toolbar, the
+/// title is the name of the open pane, and the window takes that pane's size.
+@MainActor
+final class SettingsWindowController {
+    private let window: NSWindow
+
+    /// - Parameter onTry: shows a reminder on screen without counting it.
+    init(model: AppModel, onTry: @escaping (Reminder) -> Void) {
+        let panes = PanesController()
+        panes.tabStyle = .toolbar
+        panes.add(
+            "Reminders",
+            symbol: "bell",
+            size: CGSize(width: 1000, height: 640),
+            RemindersSettings(model: model, onTry: onTry)
+        )
+        panes.add(
+            "Character",
+            symbol: "face.smiling",
+            size: CGSize(width: 860, height: 530),
+            CharacterSettings(model: model, onTry: onTry)
+        )
+        panes.add(
+            "General",
+            symbol: "gearshape",
+            size: CGSize(width: 500, height: 190),
+            GeneralSettings()
+        )
+
+        window = NSWindow(contentViewController: panes)
+        window.styleMask = [.titled, .closable]
+        window.toolbarStyle = .preference
+        window.isReleasedWhenClosed = false
+        panes.fitWindow(animated: false)
+        window.center()
+    }
+
+    func show() {
+        NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
+    }
+}
+
+private final class PanesController: NSTabViewController {
+    func add(_ title: String, symbol: String, size: CGSize, _ view: some View) {
+        let controller = NSHostingController(rootView: view)
+        controller.sizingOptions = []
+        controller.preferredContentSize = size
+        controller.title = title
+        let item = NSTabViewItem(viewController: controller)
+        item.label = title
+        item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        addTabViewItem(item)
+    }
+
+    override func tabView(_ tabView: NSTabView, didSelect tabViewItem: NSTabViewItem?) {
+        super.tabView(tabView, didSelect: tabViewItem)
+        fitWindow(animated: true)
+    }
+
+    /// The top edge stays where it is, so the toolbar does not jump.
+    func fitWindow(animated: Bool) {
+        guard let window = viewIfLoaded?.window, tabViewItems.indices.contains(selectedTabViewItemIndex),
+            let size = tabViewItems[selectedTabViewItemIndex].viewController?.preferredContentSize
+        else { return }
+        // The toolbar is part of the frame but not of the pane.
+        let bars = window.frame.height - window.contentLayoutRect.height
+        var frame = window.frame
+        frame.origin.x += (frame.width - size.width) / 2
+        frame.origin.y += frame.height - (size.height + bars)
+        frame.size = CGSize(width: size.width, height: size.height + bars)
+        let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        window.setFrame(frame, display: true, animate: animated && window.isVisible && !reduceMotion)
+    }
+}

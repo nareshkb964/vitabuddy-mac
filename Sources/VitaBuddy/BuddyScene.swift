@@ -1,0 +1,83 @@
+import Observation
+import SwiftUI
+import VitaBuddyCore
+
+/// Everything needed to draw one moment of a visit. The settings previews build
+/// their own, so they always match what appears on screen.
+struct BuddyScene: Equatable {
+    var phase = Phase.hidden
+    var reminder = Reminder.water()
+    var character = CharacterKind.drip
+    var scale = 1.0
+    var isAnimated = true
+    var speed = CharacterSpeed.natural
+    var entry = ScreenEdge.right
+    var exit = ScreenEdge.right
+}
+
+@MainActor
+@Observable
+final class BuddyModel {
+    var scene = BuddyScene()
+    /// Button frames in the panel, top-left origin. Used by the test driver.
+    @ObservationIgnored var buttonFrames: [Answer: CGRect] = [:]
+}
+
+/// The panel's content.
+struct LiveBuddyView: View {
+    let model: BuddyModel
+    let onAnswer: (Answer) -> Void
+
+    var body: some View {
+        BuddyView(scene: model.scene, onAnswer: onAnswer) { model.buttonFrames = $0 }
+    }
+}
+
+/// Speech bubble above, character below.
+struct BuddyView: View {
+    let scene: BuddyScene
+    /// Set only for snapshots; live drawing follows the clock.
+    var fixedTime: TimeInterval?
+    var onAnswer: (Answer) -> Void = { _ in }
+    var onButtonFrames: ([Answer: CGRect]) -> Void = { _ in }
+
+    static func size(scale: Double) -> CGSize {
+        CGSize(width: 280, height: 180 + CharacterView.size.height * scale)
+    }
+
+    var body: some View {
+        VStack(spacing: 4) {
+            Spacer(minLength: 0)
+            SpeechBubble(
+                phase: scene.phase,
+                reminder: scene.reminder,
+                onAnswer: onAnswer,
+                onButtonFrames: onButtonFrames
+            )
+            AnimatedCharacter(scene: scene, fixedTime: fixedTime)
+                .scaleEffect(scene.scale, anchor: .bottom)
+                .frame(
+                    width: CharacterView.size.width * scene.scale,
+                    height: CharacterView.size.height * scene.scale,
+                    alignment: .bottom
+                )
+        }
+        .frame(width: Self.size(scale: scene.scale).width, height: Self.size(scale: scene.scale).height)
+    }
+}
+
+private struct AnimatedCharacter: View {
+    let scene: BuddyScene
+    let fixedTime: TimeInterval?
+
+    var body: some View {
+        if let time = scene.isAnimated ? fixedTime : 0 {
+            CharacterView(kind: scene.character, pose: Pose(scene: scene, time: time))
+        } else {
+            TimelineView(.animation(paused: scene.phase == .hidden)) { context in
+                let time = context.date.timeIntervalSinceReferenceDate
+                CharacterView(kind: scene.character, pose: Pose(scene: scene, time: time))
+            }
+        }
+    }
+}

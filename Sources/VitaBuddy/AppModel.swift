@@ -1,0 +1,23 @@
+import Foundation
+import Observation
+import VitaBuddyCore
+
+/// The one copy of everything the user sets up. The menu and the settings
+/// window both edit it.
+@MainActor
+@Observable
+final class AppModel {
+    var reminders: [Reminder] {
+        didSet { if reminders != oldValue { onRemindersChange?() } }
+    }
+    var settings: AppSettings {
+        didSet { if settings != oldValue { onSettingsChange?() } }
+    }
+    @ObservationIgnored var onRemindersChange: (() -> Void)?
+    @ObservationIgnored var onSettingsChange: (() -> Void)?
+
+    init(reminders: [Reminder], settings: AppSettings) {
+        self.reminders = reminders
+        self.settings = settings
+    }
+}

@@ -1,0 +1,72 @@
+import XCTest
+
+@testable import VitaBuddyCore
+
+final class StoreTests: XCTestCase {
+    private let suite = "VitaBuddyTests.\(UUID().uuidString)"
+    private lazy var defaults = UserDefaults(suiteName: suite)!
+    private lazy var store = Store(defaults: defaults)
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: suite)
+    }
+
+    func testStartsWithWaterEveryHour() {
+        XCTAssertEqual(store.loadReminders().map(\.name), ["Water"])
+        XCTAssertEqual(store.loadReminders().map(\.schedule.intervalMinutes), [60])
+    }
+
+    func testRemembersRemindersInOrder() throws {
+        let reminders = [
+            Reminder(
+                name: "Stretch",
+                isEnabled: false,
+                question: "Stretch?",
+                schedule: Schedule(intervalMinutes: 25)
+            ),
+            Reminder(name: "Eyes", question: "Rest", responseMode: .single, yesLabel: "Done"),
+        ]
+        try store.save(reminders)
+        XCTAssertEqual(Store(defaults: defaults).loadReminders(), reminders)
+    }
+
+    func testEmptyListStaysEmpty() throws {
+        try store.save([])
+        XCTAssertEqual(store.loadReminders(), [])
+    }
+
+    func testKeepsTheIntervalChosenInVersion01() {
+        defaults.set(30, forKey: Store.oldIntervalKey)
+        XCTAssertEqual(store.loadReminders().map(\.schedule.intervalMinutes), [30])
+    }
+
+    func testUnreadableDataIsKeptAside() {
+        let broken = Data("not json".utf8)
+        defaults.set(broken, forKey: Store.remindersKey)
+        XCTAssertEqual(store.loadReminders().map(\.name), ["Water"])
+        XCTAssertEqual(defaults.data(forKey: Store.unreadableKey(Store.remindersKey)), broken)
+    }
+
+    func testSettingsSavedBeforeSpeedExistedKeepTheirValues() throws {
+        let old = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"character": "sprout"}"#.utf8))
+        XCTAssertEqual(old.character, .sprout)
+        XCTAssertEqual(old.speed, .natural)
+    }
+
+    func testRemembersSettingsAndLog() throws {
+        XCTAssertEqual(store.loadSettings(), AppSettings())
+        var settings = AppSettings()
+        settings.character = .mochi
+        settings.enterFrom = .random
+        settings.isAnimated = false
+        settings.speed = .relaxed
+        try store.save(settings)
+        XCTAssertEqual(store.loadSettings(), settings)
+
+        var log = DailyLog()
+        let id = UUID()
+        log.add(id, now: .now, calendar: .current)
+        try store.save(log)
+        XCTAssertEqual(store.loadLog().count(for: id, now: .now, calendar: .current), 1)
+    }
+}

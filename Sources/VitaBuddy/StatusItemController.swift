@@ -6,6 +6,8 @@ struct MenuState {
     var isPaused: Bool
     var isVisiting: Bool
     var reminders: [Reminder]
+    /// "3 of 8" for each reminder with a goal.
+    var progress: [UUID: String]
     var nextID: UUID?
 }
 
@@ -16,6 +18,7 @@ protocol StatusItemActions: AnyObject {
     func togglePause()
     func setInterval(_ id: UUID, minutes: Int)
     func setEnabled(_ id: UUID, _ isEnabled: Bool)
+    func openSettings()
 }
 
 /// The menu-bar icon and its menu, rebuilt each time it opens.
@@ -65,13 +68,17 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         menu.addItem(.separator())
 
         for reminder in state.reminders {
-            let item = NSMenuItem(title: reminder.name, action: nil, keyEquivalent: "")
+            let item = NSMenuItem(title: reminder.displayName, action: nil, keyEquivalent: "")
             item.state = reminder.isEnabled ? .on : .off
+            if let progress = state.progress[reminder.id] { item.badge = NSMenuItemBadge(string: progress) }
             item.submenu = submenu(for: reminder, isVisiting: state.isVisiting, actions: actions)
             menu.addItem(item)
         }
         if !state.reminders.isEmpty { menu.addItem(.separator()) }
 
+        let settings = ActionItem("Settings…") { actions.openSettings() }
+        settings.keyEquivalent = ","
+        menu.addItem(settings)
         let quit = NSMenuItem(
             title: "Quit VitaBuddy",
             action: #selector(NSApplication.terminate),
@@ -98,15 +105,21 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         now.isEnabled = !isVisiting
         menu.addItem(now)
 
-        let intervals = NSMenu()
-        for minutes in Set(Reminder.intervalChoices + [reminder.intervalMinutes]).sorted() {
-            let choice = ActionItem("\(minutes) Minutes") { actions.setInterval(id, minutes: minutes) }
-            choice.state = minutes == reminder.intervalMinutes ? .on : .off
-            intervals.addItem(choice)
+        // Set times are chosen in the settings window.
+        if reminder.schedule.mode == .interval {
+            let current = reminder.schedule.intervalMinutes
+            let intervals = NSMenu()
+            for minutes in Set(Reminder.intervalChoices + [current]).sorted() {
+                let choice = ActionItem(Schedule.text(minutes: minutes)) {
+                    actions.setInterval(id, minutes: minutes)
+                }
+                choice.state = minutes == current ? .on : .off
+                intervals.addItem(choice)
+            }
+            let every = NSMenuItem(title: "Remind Me Every", action: nil, keyEquivalent: "")
+            every.submenu = intervals
+            menu.addItem(every)
         }
-        let every = NSMenuItem(title: "Remind Me Every", action: nil, keyEquivalent: "")
-        every.submenu = intervals
-        menu.addItem(every)
         return menu
     }
 }

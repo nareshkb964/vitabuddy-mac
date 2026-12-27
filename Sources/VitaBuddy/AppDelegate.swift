@@ -2,27 +2,53 @@ import AppKit
 import OSLog
 import VitaBuddyCore
 
-/// Owns the reminders and connects the scheduler, the menu and the character.
+/// Connects the saved data, the scheduler, the menu and the character.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let options = LaunchOptions.current()
-    private let logger = Logger(subsystem: "com.vitabuddy.app", category: "reminders")
-    private lazy var store = ReminderStore(defaults: options.defaults)
-    private lazy var reminders = store.load()
-    private lazy var scheduler = ReminderScheduler(gap: options.gap)
-    private lazy var buddy = BuddyController(timing: options.timing)
+    private let logger = Logger(subsystem: "com.vitabuddy.app", category: "app")
+    private let calendar = Calendar.autoupdatingCurrent
+    private lazy var store = Store(defaults: options.defaults)
+    private lazy var model = AppModel(reminders: store.loadReminders(), settings: store.loadSettings())
+    private lazy var log = store.loadLog()
+    private lazy var scheduler = ReminderScheduler(gap: options.gap, calendar: calendar)
+    private lazy var buddy = BuddyController(timing: options.timing, walkOverride: options.walk)
     private lazy var statusItem = StatusItemController(actions: self)
+    private lazy var settingsWindow = SettingsWindowController(model: model) { [weak self] in
+        self?.summon(for: $0, isTrial: true)
+    }
     private var timer: Timer?
+    /// The user chose "Later" during this visit.
+    private var isSnoozing = false
     #if DEBUG
         private var testDriver: TestDriver?
     #endif
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        buddy.onPhaseChange = { [weak self] phase in self?.phaseChanged(to: phase) }
+        buddy.onPhaseChange = { [weak self] in self?.phaseChanged(to: $0) }
+        buddy.onAnswer = { [weak self] in self?.answered($0) }
+        model.onRemindersChange = { [weak self] in
+            guard let self else { return }
+            save { try store.save(model.reminders) }
+            reschedule()
+        }
+        model.onSettingsChange = { [weak self] in
+            guard let self else { return }
+            save { try store.save(model.settings) }
+        }
         #if DEBUG
-            if TestDriver.renderSnapshotsIfRequested() { return NSApp.terminate(nil) }
+            if CommandLine.arguments.contains("--night") {
+                NSApp.appearance = NSAppearance(named: .darkAqua)
+            }
+            if Snapshots.renderIfRequested() { return NSApp.terminate(nil) }
             testDriver = TestDriver(buddy: buddy, statusItem: statusItem)
         #endif
+        NSApp.mainMenu = MainMenu.make(target: self, openSettings: #selector(openSettings))
+        observeClock()
+        reschedule()
+    }
+
+    private func observeClock() {
         // Timers stand still during sleep, so check again on wake.
         NSWorkspace.shared.notificationCenter.addObserver(
             self,
@@ -30,42 +56,77 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             name: NSWorkspace.didWakeNotification,
             object: nil
         )
-        reschedule()
+        // Set times and active hours follow the clock on the wall.
+        for name in [Notification.Name.NSSystemClockDidChange, .NSSystemTimeZoneDidChange] {
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(clockChanged),
+                name: name,
+                object: nil
+            )
+        }
     }
 
     @objc private func didWake() {
         refresh()
     }
 
-    private func phaseChanged(to phase: Phase) {
-        switch phase {
-        case .walkingIn: scheduler.visitStarted(buddy.model.reminder.id)
-        case .hidden: scheduler.visitEnded(now: .now)
-        default: return
-        }
+    @objc private func clockChanged() {
+        scheduler.replan(now: .now)
         refresh()
     }
 
-    private func change(_ id: UUID, _ edit: (inout Reminder) -> Void) {
-        guard let index = reminders.firstIndex(where: { $0.id == id }) else { return }
-        edit(&reminders[index])
-        do {
-            try store.save(reminders)
-        } catch {
-            logger.error("Could not save reminders: \(error)")
-        }
-        reschedule()
+    // MARK: - Visits
+
+    private func summon(for reminder: Reminder, isTrial: Bool) {
+        buddy.summon(for: reminder, settings: model.settings, isTrial: isTrial)
     }
 
-    /// Call after the reminders change.
+    private func phaseChanged(to phase: Phase) {
+        switch phase {
+        case .walkingIn:
+            isSnoozing = false
+            if !buddy.isTrial { scheduler.visitStarted(buddy.model.scene.reminder.id) }
+        case .hidden:
+            if !buddy.isTrial {
+                scheduler.visitEnded(now: .now, snooze: isSnoozing ? options.later : nil)
+            }
+        default:
+            return
+        }
+        // Also after a trial, because a reminder may have come due meanwhile.
+        refresh()
+    }
+
+    private func answered(_ answer: Answer) {
+        guard !buddy.isTrial else { return }
+        switch answer {
+        case .yes:
+            log.add(buddy.model.scene.reminder.id, now: .now, calendar: calendar)
+            save { try store.save(log) }
+            // The goal may have been reached.
+            reschedule()
+        case .later:
+            isSnoozing = true
+        case .no:
+            break
+        }
+    }
+
+    // MARK: - Schedule
+
+    /// Gives the scheduler the reminders that are on. Unchanged ones keep their countdown.
     private func reschedule() {
-        let items = reminders.filter(\.isEnabled).map { reminder in
+        let now = Date.now
+        let items = model.reminders.filter(\.isEnabled).map { reminder in
             ReminderScheduler.Item(
                 id: reminder.id,
-                interval: options.intervalOverride ?? TimeInterval(reminder.intervalMinutes * 60)
+                schedule: reminder.schedule,
+                interval: options.intervalOverride,
+                restsUntil: reminder.restsUntil(count: count(reminder), now: now, calendar: calendar)
             )
         }
-        scheduler.update(items, now: .now)
+        scheduler.update(items, now: now)
         refresh()
     }
 
@@ -74,7 +135,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem.showPaused(scheduler.isPaused)
         timer?.invalidate()
         timer = nil
-        guard let date = scheduler.wakeDate else { return }
+        guard !buddy.isVisiting, let date = scheduler.wakeDate else { return }
         let timer = Timer(fire: date, interval: 0, repeats: false) { [weak self] _ in
             MainActor.assumeIsolated { self?.timerFired() }
         }
@@ -91,12 +152,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    private func count(_ reminder: Reminder) -> Int {
+        log.count(for: reminder.id, now: .now, calendar: calendar)
+    }
+
+    private func save(_ write: () throws -> Void) {
+        do {
+            try write()
+        } catch {
+            logger.error("Could not save: \(error)")
+        }
+    }
+
     private var status: ReminderStatus {
         if scheduler.isPaused { return .paused }
         if buddy.isVisiting { return .visiting }
-        guard let next = scheduler.next, let reminder = reminders.first(where: { $0.id == next.id })
-        else { return .nothingOn }
-        return .next(name: reminder.name, date: next.date)
+        guard let next = scheduler.next, let reminder = model.reminders[next.id] else { return .nothingOn }
+        return .next(name: reminder.displayName, date: next.date)
     }
 }
 
@@ -106,14 +178,14 @@ extension AppDelegate: StatusItemActions {
             status: status.text(now: .now),
             isPaused: scheduler.isPaused,
             isVisiting: buddy.isVisiting,
-            reminders: reminders,
+            reminders: model.reminders,
+            progress: model.reminders.reduce(into: [:]) { $0[$1.id] = $1.progress(count: count($1)) },
             nextID: scheduler.next?.id
         )
     }
 
     func remindNow(_ id: UUID) {
-        guard let reminder = reminders.first(where: { $0.id == id }) else { return }
-        buddy.summon(for: reminder)
+        if let reminder = model.reminders[id] { summon(for: reminder, isTrial: false) }
     }
 
     func togglePause() {
@@ -122,10 +194,14 @@ extension AppDelegate: StatusItemActions {
     }
 
     func setInterval(_ id: UUID, minutes: Int) {
-        change(id) { $0.intervalMinutes = minutes }
+        model.reminders[id]?.schedule.intervalMinutes = minutes
     }
 
     func setEnabled(_ id: UUID, _ isEnabled: Bool) {
-        change(id) { $0.isEnabled = isEnabled }
+        model.reminders[id]?.isEnabled = isEnabled
+    }
+
+    @objc func openSettings() {
+        settingsWindow.show()
     }
 }

@@ -1,0 +1,131 @@
+import SwiftUI
+import VitaBuddyCore
+
+/// Choices about the character for the whole app, with a live preview.
+struct CharacterSettings: View {
+    @Bindable var model: AppModel
+    let onTry: (Reminder) -> Void
+    @State private var phase = Phase.asking
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Form {
+                Section("Character") {
+                    HStack(spacing: 20) {
+                        ForEach(CharacterKind.allCases) { thumbnail($0) }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+                    Picker("Size", selection: $model.settings.size) {
+                        ForEach(CharacterSize.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
+                    }
+                    .accessibilityIdentifier("size-menu")
+                    Toggle(isOn: $model.settings.isAnimated) {
+                        Text("Animated")
+                        Text("When off, the character fades in and stands still.")
+                    }
+                    .accessibilityIdentifier("animated")
+                }
+                Section("Movement") {
+                    Picker("Speed", selection: $model.settings.speed) {
+                        ForEach(CharacterSpeed.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
+                    }
+                    .accessibilityIdentifier("speed-menu")
+                    .disabled(!model.settings.isAnimated)
+                    // The preview walks, so the new speed can be seen at once.
+                    .onChange(of: model.settings.speed) { phase = .walkingIn }
+                    edges("Enters from", "enter-menu", $model.settings.enterFrom)
+                    Picker("Stops at", selection: $model.settings.stopAt) {
+                        Text("Left").tag(StopPosition.left)
+                        Text("Centre").tag(StopPosition.centre)
+                        Text("Right").tag(StopPosition.right)
+                    }
+                    .accessibilityIdentifier("stop-menu")
+                    edges("Leaves toward", "leave-menu", $model.settings.leaveToward)
+                }
+            }
+            .formStyle(.grouped)
+            preview.frame(width: 320)
+        }
+    }
+
+    /// Works like the appearance choices in System Settings: a picture with a
+    /// ring in the accent colour around the chosen one.
+    private func thumbnail(_ kind: CharacterKind) -> some View {
+        let isOn = model.settings.character == kind
+        return Button {
+            model.settings.character = kind
+        } label: {
+            VStack(spacing: 6) {
+                CharacterView(
+                    kind: kind,
+                    pose: Pose(scene: BuddyScene(phase: .asking, isAnimated: false), time: 0)
+                )
+                .scaleEffect(0.5, anchor: .bottom)
+                .frame(width: 104, height: 84, alignment: .bottom)
+                .background(Theme.stage, in: .rect(cornerRadius: 8))
+                .padding(3)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 11)
+                        .strokeBorder(isOn ? Theme.selection : .clear, lineWidth: 3)
+                }
+                Text(kind.name).fontWeight(isOn ? .semibold : .regular)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .help(kind.summary)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(kind.name), \(kind.summary)")
+        .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
+        .accessibilityIdentifier("character-\(kind.rawValue)")
+        .accessibilityAction { model.settings.character = kind }
+    }
+
+    private func edges(_ title: String, _ id: String, _ selection: Binding<EdgeChoice>) -> some View {
+        Picker(title, selection: selection) {
+            ForEach(EdgeChoice.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
+        }
+        .accessibilityIdentifier(id)
+    }
+
+    private var preview: some View {
+        VStack(spacing: 12) {
+            PreviewStage(
+                scene: BuddyScene(
+                    phase: phase,
+                    reminder: sample,
+                    character: model.settings.character,
+                    scale: model.settings.size.scale,
+                    isAnimated: model.settings.isAnimated,
+                    speed: model.settings.speed,
+                    entry: edge(model.settings.enterFrom),
+                    exit: edge(model.settings.leaveToward)
+                )
+            )
+            Picker("Preview", selection: $phase) {
+                Text("Arrive").tag(Phase.walkingIn)
+                Text("Ask").tag(Phase.asking)
+                Text("Happy").tag(Phase.reacting(.happy))
+                Text("Sad").tag(Phase.reacting(.sad))
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            Button("Try on Screen") { onTry(sample) }
+                .accessibilityIdentifier("try-character")
+            Spacer()
+        }
+        .padding(.top, 20)
+        .padding(.horizontal, 12)
+    }
+
+    private var sample: Reminder {
+        var reminder = model.reminders.first ?? .water()
+        reminder.character = nil
+        return reminder
+    }
+
+    private func edge(_ choice: EdgeChoice) -> ScreenEdge {
+        ScreenEdge(rawValue: choice.rawValue) ?? .right
+    }
+}

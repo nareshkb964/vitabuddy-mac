@@ -4,6 +4,10 @@ import VitaBuddyCore
 /// Test overrides read from the command line. Release builds ignore all of them.
 struct LaunchOptions {
     var timing = BuddyDirector.Timing()
+    /// Replaces the walking time worked out from the distance.
+    var walk: TimeInterval?
+    /// How soon "Later" comes back.
+    var later: TimeInterval = 600
     /// Quiet time between visits.
     var gap: TimeInterval = 5
     /// Replaces every reminder's interval, in seconds.
@@ -14,7 +18,8 @@ struct LaunchOptions {
         var options = LaunchOptions()
         #if DEBUG
             options.intervalOverride = seconds("--interval")
-            options.timing.walk = seconds("--walk") ?? options.timing.walk
+            options.walk = seconds("--walk")
+            options.later = seconds("--later") ?? options.later
             options.timing.reaction = seconds("--reaction") ?? options.timing.reaction
             options.timing.answerTimeout = seconds("--answer-timeout") ?? options.timing.answerTimeout
             options.gap = seconds("--gap") ?? options.gap
@@ -32,7 +37,7 @@ struct LaunchOptions {
                 do {
                     let data = try Data(contentsOf: URL(filePath: file))
                     let reminders = try JSONDecoder().decode([Reminder].self, from: data)
-                    try ReminderStore(defaults: options.defaults).save(reminders)
+                    try Store(defaults: options.defaults).save(reminders)
                 } catch {
                     fatalError("Cannot load \(file): \(error)")
                 }

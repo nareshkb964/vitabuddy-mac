@@ -13,8 +13,7 @@ final class VisitE2ETests: XCTestCase {
     }
 
     override func tearDown() {
-        process?.terminate()
-        process?.waitUntilExit()
+        quit()
         try? FileManager.default.removeItem(at: logURL)
         UserDefaults.standard.removePersistentDomain(forName: suite)
     }
@@ -48,7 +47,7 @@ final class VisitE2ETests: XCTestCase {
         waitFor("phase walkingIn", "phase reacting(VitaBuddyCore.Mood.happy)", "phase hidden")
         XCTAssertTrue(
             lines.contains {
-                $0.hasSuffix("|Remind Me Now|Pause Reminders|Water|Quit VitaBuddy")
+                $0.hasSuffix("|Remind Me Now|Pause Reminders|Water (0 of 8)|Settings…|Quit VitaBuddy")
             },
             "\(lines)"
         )
@@ -93,7 +92,140 @@ final class VisitE2ETests: XCTestCase {
         XCTAssertEqual(process?.isRunning, true)
     }
 
+    func testLaterBringsTheBuddyBackSoon() throws {
+        try launch(["--e2e-menu", "Remind Me Now", "--e2e-answer", "later", "--later", "0.5"])
+        waitFor(
+            "clicked later",
+            "phase reacting(VitaBuddyCore.Mood.neutral)",
+            "phase hidden",
+            "phase walkingIn"
+        )
+    }
+
+    func testStopsForTheDayAtTheGoalAndRemembersIt() throws {
+        let file = FileManager.default.temporaryDirectory.appending(path: "\(suite).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        try Data(#"[{"name": "Tea", "question": "Tea?", "dailyGoal": 2}]"#.utf8).write(to: file)
+        try launch(["--interval", "0.5", "--e2e-answer", "yes", "--reminders", file.path])
+        waitFor("clicked yes", "phase hidden", "clicked yes", "phase hidden")
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertEqual(lines.filter { $0 == "phase walkingIn" }.count, 2, "\(lines)")
+
+        quit()
+        try launch(["--e2e-menu", "Tea>Turned On"])
+        waitFor("launched")
+        Thread.sleep(forTimeInterval: 0.5)
+        XCTAssertTrue(lines.contains { $0.contains("|Tea (2 of 2)|") }, "\(lines)")
+    }
+
+    // MARK: - Settings window
+
+    func testAddedReminderIsEditedAndRemembered() throws {
+        try launch([
+            "--e2e-steps",
+            "menu:Settings…;choose:add-reminder=New Reminder;type:name=Yoga;"
+                + "type:interval=25;choose:goal-menu=4 times a day",
+        ])
+        waitFor("typed name", "typed interval", "chose 4 times a day", "steps done")
+        assertNothingMissing()
+
+        quit()
+        try launch(["--e2e-menu", "Yoga>Remind Me Every>25 minutes"])
+        waitFor(
+            "menu Yoga in 25 minutes|Remind Me Now|Pause Reminders|Water (0 of 8)|Yoga (0 of 4)|Settings…"
+                + "|Quit VitaBuddy"
+        )
+        assertNothingMissing()
+    }
+
+    func testSliderChangesTheInterval() throws {
+        try launch(["--e2e-steps", "menu:Settings…;slide:interval-slider=0.49;menu:Settings…"])
+        waitFor("steps done")
+        XCTAssertTrue(lines.contains { $0.hasPrefix("menu Water in 120 minutes|") }, "\(lines)")
+        assertNothingMissing()
+    }
+
+    func testCharacterChoicesShowUpInATrialThatDoesNotCount() throws {
+        try launch([
+            "--e2e-answer", "yes",
+            "--e2e-steps",
+            "menu:Settings…;tab:Character;press:character-mochi;choose:enter-menu=Left;choose:leave-menu=Top;"
+                + "choose:stop-menu=Left;choose:size-menu=Large;choose:speed-menu=Quick;press:try-character;wait:3;menu:Settings…",
+        ])
+        waitFor(
+            "speed quick",
+            "scene mochi left-top animated=true",
+            "clicked yes",
+            "phase hidden",
+            "steps done"
+        )
+        XCTAssertTrue(lines.contains { $0.hasPrefix("panel onScreen=true") }, "\(lines)")
+        XCTAssertTrue(lines.last { $0.hasPrefix("menu") }?.contains("Water (0 of 8)") == true, "\(lines)")
+        assertNothingMissing()
+
+        quit()
+        try launch(["--e2e-menu", "Remind Me Now"])
+        waitFor("speed quick", "scene mochi left-top animated=true", "phase asking")
+    }
+
+    func testSetTimesAndSingleDays() throws {
+        try launch([
+            "--e2e-steps",
+            "menu:Settings…;choose:schedule-menu=At Set Times;press:add-time;slide:time-1-slider=0.63;"
+                + "choose:days-menu=Weekdays;"
+                + "choose:days-menu=Custom;press:day-2;press:day-3;press:day-4;press:day-5;press:day-6;"
+                + "wait:0.5;menu:Settings…",
+        ])
+        waitFor("slid time-1-slider", "chose Custom", "pressed day-6", "steps done")
+        // No day is left, so nothing can come.
+        XCTAssertTrue(lines.last { $0.hasPrefix("menu") }?.contains("Water in") == false, "\(lines)")
+        assertNothingMissing()
+    }
+
+    func testStillModeFadesInstead() throws {
+        try launch([
+            "--e2e-answer", "no",
+            "--e2e-steps", "menu:Settings…;tab:Character;press:animated;press:try-character",
+        ])
+        waitFor("scene drip right-right animated=false", "clicked no", "phase hidden")
+        XCTAssertTrue(lines.contains { $0.hasPrefix("panel onScreen=true") }, "\(lines)")
+        assertNothingMissing()
+    }
+
+    func testDeletingTheLastReminderLeavesNothingToRemind() throws {
+        try launch([
+            "--interval", "3",
+            "--e2e-steps", "menu:Settings…;press:delete-reminder;press:confirm-delete;wait:1;menu:Settings…",
+        ])
+        waitFor("steps done")
+        XCTAssertTrue(
+            lines.contains("menu No reminders are on|Remind Me Now|Pause Reminders|Settings…|Quit VitaBuddy"),
+            "\(lines)"
+        )
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertFalse(lines.contains { $0.hasPrefix("phase") || $0.hasPrefix("missing") }, "\(lines)")
+    }
+
+    func testDuplicateAddsACopyAfterTheOriginal() throws {
+        try launch([
+            "--reminders", sample,
+            "--e2e-steps", "menu:Settings…;press:duplicate-reminder;menu:Settings…",
+        ])
+        waitFor("steps done")
+        XCTAssertTrue(lines.contains { $0.contains("|Water|Water Copy|Stretch|") }, "\(lines)")
+    }
+
     // MARK: - Helpers
+
+    private func assertNothingMissing(line: UInt = #line) {
+        XCTAssertFalse(lines.contains { $0.hasPrefix("missing") }, "\(lines)", line: line)
+    }
+
+    private func quit() {
+        process?.terminate()
+        process?.waitUntilExit()
+        process = nil
+    }
 
     private let sample = URL(filePath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent()
