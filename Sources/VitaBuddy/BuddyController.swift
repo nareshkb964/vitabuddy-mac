@@ -58,20 +58,23 @@ final class BuddyController {
             isAnimated: settings.isAnimated && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
             speed: settings.speed,
             entry: settings.enterFrom.resolved(using: &generator),
-            exit: settings.leaveToward.resolved(using: &generator)
+            exit: settings.leaveToward.resolved(using: &generator),
+            stop: settings.stopAt
         )
         let route = Route(
             screen: screen.frame,
-            groundY: screen.visibleFrame.minY,
+            usable: screen.visibleFrame,
             size: BuddyView.size(scale: scene.scale),
             stopAt: settings.stopAt
         )
         var timing = timing
-        // Without animation, the walk is a short fade.
+        // Without a way to go, the walk is a short fade.
         timing.walkIn =
-            walkOverride ?? (scene.isAnimated ? route.duration(edge: scene.entry, speed: scene.speed) : 0.4)
+            walkOverride
+            ?? (scene.travels(scene.entry) ? route.duration(edge: scene.entry, speed: scene.speed) : 0.4)
         timing.walkOut =
-            walkOverride ?? (scene.isAnimated ? route.duration(edge: scene.exit, speed: scene.speed) : 0.4)
+            walkOverride
+            ?? (scene.travels(scene.exit) ? route.duration(edge: scene.exit, speed: scene.speed) : 0.4)
 
         self.purpose = purpose
         self.spoken = spoken ?? reminder.displayQuestion
@@ -123,11 +126,10 @@ final class BuddyController {
         guard let route else { return }
         let scene = model.scene
         let isLeaving = if case .walkingOut = director.phase { true } else { false }
-        let placement = route.placement(
-            edge: isLeaving ? scene.exit : scene.entry,
-            progress: scene.isAnimated ? director.walkProgress : 1
-        )
-        panel.alphaValue = scene.isAnimated ? 1 : director.walkProgress
+        let edge = isLeaving ? scene.exit : scene.entry
+        let travels = scene.travels(edge)
+        let placement = route.placement(edge: edge, progress: travels ? director.walkProgress : 1)
+        panel.alphaValue = travels ? 1 : director.walkProgress
         if !placement.isEmpty {
             panel.place(placement, contentSize: BuddyView.size(scale: scene.scale))
         }

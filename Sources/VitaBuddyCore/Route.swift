@@ -3,8 +3,6 @@ import Foundation
 
 /// Where the character's window sits between a screen edge and its stop.
 public struct Route: Sendable {
-    /// How far in from the side the character stops, as a share of screen width.
-    static let stopInset = 0.2
     /// Points per second, and the shortest and longest walk, at natural speed.
     static let pointsPerSecond = 180.0
     static let durations = 2.0...7.0
@@ -21,29 +19,36 @@ public struct Route: Sendable {
 
     private let screen: CGRect
     private let size: CGSize
+    private let stopAt: StopPosition
     private let stop: CGPoint
 
     /// - Parameters:
     ///   - screen: the full screen frame.
-    ///   - groundY: the bottom of the usable area, so the character stands on the Dock.
+    ///   - usable: the screen without the menu bar and the Dock.
     ///   - size: the character's full size, speech bubble included.
-    public init(screen: CGRect, groundY: CGFloat, size: CGSize, stopAt: StopPosition) {
+    public init(screen: CGRect, usable: CGRect, size: CGSize, stopAt: StopPosition) {
         self.screen = screen
         self.size = size
-        let inset = screen.width * Self.stopInset
+        self.stopAt = stopAt
         let x =
             switch stopAt {
-            case .left: screen.minX + inset
-            case .centre: screen.midX - size.width / 2
-            case .right: screen.maxX - size.width - inset
+            case .left: usable.minX
+            case .right: usable.maxX - size.width
+            case .top, .bottom, .centre: usable.midX - size.width / 2
             }
-        let largestX = max(screen.minX, screen.maxX - size.width)
-        stop = CGPoint(x: min(max(x, screen.minX), largestX), y: groundY)
+        let y =
+            switch stopAt {
+            case .left, .right, .bottom: usable.minY
+            case .top: usable.maxY - size.height
+            case .centre: usable.midY - size.height / 2
+            }
+        stop = CGPoint(x: max(x, usable.minX), y: max(y, usable.minY))
     }
 
     /// - Parameter progress: 0 is just past the edge, 1 is at the stop.
+    ///   At a stop on the same edge there is no way to go, so it stays at the stop.
     public func placement(edge: ScreenEdge, progress: Double) -> Placement {
-        let progress = min(max(progress, 0), 1)
+        let progress = stopAt.isAt(edge) ? 1 : min(max(progress, 0), 1)
         let outside = outside(edge)
         let full = CGRect(
             x: outside.x + (stop.x - outside.x) * progress,

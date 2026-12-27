@@ -221,6 +221,7 @@
                     write("asks \(scene.reminder.question)")
                 }
                 write("speed \(scene.speed)")
+                write("stop \(scene.stop)")
                 write("scene \(scene.character) \(scene.entry)-\(scene.exit) animated=\(scene.isAnimated)")
             }
             write("phase \(phase)")
@@ -232,8 +233,18 @@
         private func questionShown() {
             let panel = buddy.panel
             let onScreen = panel.isVisible && (panel.screen?.frame.contains(panel.frame) ?? false)
+            write("panel at \(place(of: panel))")
             write("panel onScreen=\(onScreen) appActive=\(NSApp.isActive)")
             if let answer = LaunchOptions.value(for: "--e2e-answer").flatMap(Answer.init) { click(answer) }
+        }
+
+        /// Where the panel is in the usable part of the screen, in thirds.
+        private func place(of panel: NSPanel) -> String {
+            guard let screen = panel.screen?.visibleFrame else { return "nowhere" }
+            let x = (panel.frame.midX - screen.minX) / screen.width
+            let y = (panel.frame.midY - screen.minY) / screen.height
+            return "\(["left", "middle", "right"][min(max(Int(x * 3), 0), 2)])-"
+                + "\(["low", "middle", "high"][min(max(Int(y * 3), 0), 2)])"
         }
 
         /// Sends real mouse events, so hit testing and the button are both covered.

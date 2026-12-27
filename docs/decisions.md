@@ -2,6 +2,13 @@
 
 Newest first. Add an entry when a choice would surprise the next person.
 
+## 2026-12-27: where the character stops
+
+- **Centre is the middle of the whole screen.** It used to be the middle of the bottom edge, which is now called Bottom.
+- **Left and right are at the very edge.** They used to be a fifth of the screen further in, so the character walked even when it came from the same side.
+- **No walk when it stops where it comes from.** The owner expects it to show the message there and hide again.
+- **New users start with a stop at the bottom.** With right for everything, they would never see the character walk.
+
 ## 2026-12-27: P4
 
 - **The tones and voices of macOS.** They need no files, licences or network, and the user can add voices.

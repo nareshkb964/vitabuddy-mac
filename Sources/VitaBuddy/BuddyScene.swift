@@ -14,6 +14,10 @@ struct BuddyScene: Equatable {
     var speed = CharacterSpeed.natural
     var entry = ScreenEdge.right
     var exit = ScreenEdge.right
+    var stop = StopPosition.bottom
+
+    /// Whether the character moves between this edge and its stop, or just fades.
+    func travels(_ edge: ScreenEdge) -> Bool { isAnimated && !stop.isAt(edge) }
 }
 
 @MainActor

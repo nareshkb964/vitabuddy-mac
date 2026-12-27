@@ -454,6 +454,40 @@ final class VisitE2ETests: XCTestCase {
         assertNothingMissing()
     }
 
+    // MARK: - Movement
+
+    private func move(enter: String, stop: String, leave: String) throws {
+        try launch([
+            "--e2e-answer", "yes",
+            "--e2e-steps",
+            "menu:Settings…;tab:Character;choose:enter-menu=\(enter);choose:stop-menu=\(stop);choose:leave-menu=\(leave);menu:Remind Me Now",
+        ])
+    }
+
+    func testStopsInTheMiddleOfTheScreen() throws {
+        try move(enter: "Top", stop: "Centre", leave: "Right")
+        waitFor("stop centre", "scene drip top-right animated=true", "panel at middle-middle", "phase hidden")
+        assertNothingMissing()
+    }
+
+    func testStaysAtTheRightWithoutWalking() throws {
+        try move(enter: "Right", stop: "Right", leave: "Right")
+        waitFor(
+            "stop right",
+            "panel at right-low",
+            "panel onScreen=true appActive=false",
+            "clicked yes",
+            "phase hidden"
+        )
+        assertNothingMissing()
+    }
+
+    func testStaysAtTheTopWithoutWalking() throws {
+        try move(enter: "Top", stop: "Top", leave: "Top")
+        waitFor("stop top", "panel at middle-high", "clicked yes", "phase hidden")
+        assertNothingMissing()
+    }
+
     // MARK: - Settings window
 
     func testWindowStaysTheSameOnEveryTab() throws {

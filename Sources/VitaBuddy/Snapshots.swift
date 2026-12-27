@@ -70,6 +70,8 @@
                     character: kind
                 ),
                 BuddyScene(phase: .walkingIn, character: kind),
+                BuddyScene(phase: .asking, character: kind, stop: .centre),
+                BuddyScene(phase: .walkingOut(.happy), character: kind, exit: .right, stop: .centre),
                 BuddyScene(phase: .walkingIn, character: kind, entry: .top),
                 BuddyScene(phase: .asking, character: kind),
                 BuddyScene(phase: .asking, reminder: long, character: kind),
