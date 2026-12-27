@@ -108,7 +108,7 @@ struct SoundSettingsView: View {
         Section {
             Toggle(isOn: settings.saysTitles) {
                 Text("Say titles aloud")
-                Text("For meetings and all-day events. People nearby may hear them.")
+                Text("For meetings, all-day events and Apple reminders. People nearby may hear them.")
             }
             .accessibilityIdentifier("says-titles")
         } header: {

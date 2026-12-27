@@ -1,6 +1,6 @@
 import Foundation
 
-/// Whether macOS lets the app read the calendar.
+/// Whether macOS lets the app read the calendar, or Apple Reminders.
 public enum CalendarAccess: String, Codable, Sendable {
     case notAsked
     case granted

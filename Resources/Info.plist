@@ -24,6 +24,8 @@
     <true/>
     <key>NSCalendarsFullAccessUsageDescription</key>
     <string>VitaBuddy reads your events to remind you of meetings, holidays and birthdays. It never changes them, and nothing leaves this Mac.</string>
+    <key>NSRemindersFullAccessUsageDescription</key>
+    <string>VitaBuddy reads your reminders to tell you when they are due, and ticks one off when you click Done. Nothing leaves this Mac.</string>
     <key>NSHighResolutionCapable</key>
     <true/>
 </dict>

@@ -20,6 +20,10 @@ final class AppModel {
     var calendars: [CalendarInfo] = []
     /// Asks for access if needed, and turns the calendar on.
     @ObservationIgnored var onConnectCalendar: (() -> Void)?
+    /// The same for Apple Reminders, from `TaskController`.
+    var taskAccess = CalendarAccess.notAsked
+    var taskLists: [TaskList] = []
+    @ObservationIgnored var onConnectTasks: (() -> Void)?
     @ObservationIgnored var onRemindersChange: (() -> Void)?
     @ObservationIgnored var onSettingsChange: (() -> Void)?
     /// Deletes one reminder's history, or all of it.

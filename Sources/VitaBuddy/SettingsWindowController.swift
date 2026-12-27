@@ -34,6 +34,11 @@ final class SettingsWindowController {
             CalendarSettingsView(model: model, onTry: onTry)
         )
         panes.add(
+            "Apple Reminders",
+            symbol: "checklist",
+            TaskSettingsView(model: model)
+        )
+        panes.add(
             "Quiet Time",
             symbol: "moon",
             QuietSettings(model: model)

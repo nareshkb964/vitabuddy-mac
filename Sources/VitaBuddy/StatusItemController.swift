@@ -5,6 +5,8 @@ struct MenuState {
     var status: String
     /// "Design review at 15:00", if there is one today.
     var meeting: String?
+    /// "3 Apple reminders due today", if there are any.
+    var tasks: String?
     var isPaused: Bool
     var isMuted: Bool
     var isVisiting: Bool
@@ -61,10 +63,10 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         let status = NSMenuItem(title: state.status, action: nil, keyEquivalent: "")
         status.isEnabled = false
         menu.addItem(status)
-        if let title = state.meeting {
-            let meeting = NSMenuItem(title: title, action: nil, keyEquivalent: "")
-            meeting.isEnabled = false
-            menu.addItem(meeting)
+        for title in [state.meeting, state.tasks].compactMap(\.self) {
+            let line = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            line.isEnabled = false
+            menu.addItem(line)
         }
         menu.addItem(.separator())
 

@@ -14,6 +14,8 @@ final class BuddyController {
         /// From the settings window. It does not count.
         case trial
         case calendar
+        /// From Apple Reminders.
+        case task
     }
     private(set) var purpose = Purpose.reminder
     /// What the character says aloud, if it speaks.

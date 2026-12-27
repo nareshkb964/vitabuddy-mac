@@ -21,6 +21,8 @@ struct LaunchOptions {
     #if DEBUG
         /// Nil means the calendars of this Mac.
         var sampleCalendar: SampleSource?
+        /// The same for Apple Reminders.
+        var sampleTasks: SampleSource?
         struct SampleSource {
             var path: String?
         }
@@ -49,13 +51,16 @@ struct LaunchOptions {
                 options.historyURL = .temporaryDirectory.appending(path: "\(suite).history.jsonl")
             }
             if let history = value(for: "--history") { options.historyURL = URL(filePath: history) }
-            // Tests must never ask for the calendars of this Mac.
+            // Tests must never ask for the calendars and reminders of this Mac.
             let calendar = value(for: "--calendar")
             if suite != nil || calendar != nil { options.sampleCalendar = SampleSource(path: calendar) }
+            let tasks = value(for: "--tasks")
+            if suite != nil || tasks != nil { options.sampleTasks = SampleSource(path: tasks) }
             if value(for: "--connected") != nil, suite != nil {
                 let store = Store(defaults: options.defaults)
                 var settings = store.loadSettings()
                 settings.calendar.isOn = true
+                settings.tasks.isOn = true
                 do { try store.save(settings) } catch { fatalError("Cannot connect the calendar: \(error)") }
             }
             if let file {

@@ -1,0 +1,12 @@
+{
+  "access": "notAsked",
+  "lists": [
+    {"id": "home", "title": "Home", "account": "iCloud"},
+    {"id": "shop", "title": "Shopping", "account": "iCloud"}
+  ],
+  "tasks": [
+    {"list": "home", "title": "Call the dentist", "dueIn": 60},
+    {"list": "shop", "title": "Buy oat milk", "dueIn": 120},
+    {"list": "home", "title": "Water the plants", "day": 1}
+  ]
+}

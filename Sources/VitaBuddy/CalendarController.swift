@@ -213,13 +213,18 @@ final class CalendarController {
     }
 }
 
-/// Opens web links.
+/// Opens web links and apps.
 @MainActor
 enum Links {
     #if DEBUG
         /// Tests set this, so no browser opens.
         static var simulated: ((URL) -> Void)?
     #endif
+
+    static func openReminders() {
+        let id = "com.apple.reminders"
+        if let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) { open(app) }
+    }
 
     static func open(_ url: URL) {
         #if DEBUG

@@ -26,6 +26,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         buddy: buddy,
         options: options
     )
+    private lazy var tasks = TaskController(
+        source: taskSource,
+        store: store,
+        model: model,
+        buddy: buddy,
+        options: options
+    )
     private let sounds = SoundPlayer()
     private lazy var statusItem = StatusItemController(actions: self)
     private lazy var settingsWindow = SettingsWindowController(model: model, sounds: sounds) { [weak self] in
@@ -36,6 +43,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var callTimer: Timer?
     /// What the user answered during this visit.
     private var outcome: Visit.Outcome?
+    /// The same for a task, which is not kept in the history.
+    private var hasAnswer = false
     /// This visit was cut short by a call.
     private var isInterrupted = false
     #if DEBUG
@@ -54,10 +63,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let self else { return }
             save { try store.save(model.settings) }
             agenda.settingsChanged()
+            tasks.settingsChanged()
             if model.settings.sound.isMuted { sounds.stop() }
             // Quiet hours may have changed.
             reschedule()
             agenda.refresh()
+            tasks.refresh()
         }
         model.onDeleteHistory = { [weak self] in self?.deleteHistory($0) }
         #if DEBUG
@@ -74,7 +85,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         save { try store.save(model.reminders) }
         observeClock()
         if let pause = store.loadPause() { scheduler.pause(pause) }
-        agenda.conditions = { [weak self] in
+        let conditions: () -> CalendarController.Conditions = { [weak self] in
             guard let self else { return .init(isQuiet: false, isHeld: false) }
             return .init(
                 pause: scheduler.pause,
@@ -83,9 +94,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 isHeld: hold != nil
             )
         }
+        agenda.conditions = conditions
+        tasks.conditions = conditions
         // A holiday may have begun, or been moved.
         agenda.onUpdate = { [weak self] in self?.reschedule() }
         agenda.reload()
+        tasks.reload()
+    }
+
+    private var taskSource: TaskSource {
+        #if DEBUG
+            if let sample = options.sampleTasks { return SampleTasks(path: sample.path) }
+        #endif
+        return MacTasks()
     }
 
     private var calendarSource: CalendarSource {
@@ -116,12 +137,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func didWake() {
         agenda.reload()
+        tasks.reload()
         refresh()
     }
 
     @objc private func clockChanged() {
         scheduler.replan(now: .now)
         agenda.reload()
+        tasks.reload()
         refresh()
     }
 
@@ -141,10 +164,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         switch phase {
         case .walkingIn:
             outcome = nil
+            hasAnswer = false
             isInterrupted = false
             switch buddy.purpose {
             case .reminder:
                 scheduler.visitStarted(buddy.model.scene.reminder.id)
+                watchForCalls()
+            case .task:
                 watchForCalls()
             case .calendar:
                 startCallTimer { [weak self] in self?.agenda.watchVisit() }
@@ -164,11 +190,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     scheduler.visitEnded(now: .now, snooze: outcome == .later ? options.later : nil)
                 }
                 agenda.restAfterVisit()
+                tasks.restAfterVisit()
             case .calendar:
                 scheduler.otherVisitEnded(now: .now)
                 agenda.visitEnded()
+                tasks.restAfterVisit()
+            case .task:
+                scheduler.otherVisitEnded(now: .now)
+                agenda.restAfterVisit()
+                tasks.visitEnded(isInterrupted: isInterrupted)
             case .trial:
                 agenda.refresh()
+                tasks.refresh()
             }
         default:
             return
@@ -179,6 +212,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func answered(_ answer: Answer) {
         if buddy.purpose == .calendar { return agenda.answered(answer) }
+        if buddy.purpose == .task {
+            hasAnswer = true
+            return tasks.answered(answer)
+        }
         guard buddy.purpose == .reminder else { return }
         switch answer {
         case .yes:
@@ -217,7 +254,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         startCallTimer { [weak self] in
             guard let self, !calls().isSubset(of: before) else { return }
             // Set first, because leaving reports the new phase at once.
-            isInterrupted = outcome == nil
+            isInterrupted = outcome == nil && !hasAnswer
             if !buddy.leaveEarly() { isInterrupted = false }
         }
     }
@@ -359,6 +396,9 @@ extension AppDelegate: StatusItemActions {
             meeting: agenda.nextMeeting.map {
                 "\($0.shortTitle) at \($0.start.formatted(date: .omitted, time: .shortened))"
             },
+            tasks: tasks.countToday.map {
+                $0 == 1 ? "1 Apple reminder due today" : "\($0) Apple reminders due today"
+            },
             isPaused: scheduler.isPaused,
             isMuted: model.settings.sound.isMuted,
             isVisiting: buddy.isVisiting,
@@ -391,6 +431,7 @@ extension AppDelegate: StatusItemActions {
     private func savePause() {
         save { try store.save(scheduler.pause) }
         agenda.refresh()
+        tasks.refresh()
     }
 
     func openHistory() {

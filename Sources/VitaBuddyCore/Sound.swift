@@ -76,7 +76,7 @@ public struct SoundSettings: Codable, Equatable, Sendable {
     /// In percent, on top of the Mac's own volume.
     public var volume = 50
     public var hasAnswerTones = false
-    /// Titles of meetings and all-day events. Others may hear them.
+    /// Titles of meetings, all-day events and Apple reminders. Others may hear them.
     public var saysTitles = false
     /// Only the characters whose voice the user changed.
     public var voices: [String: VoiceSettings] = [:]
